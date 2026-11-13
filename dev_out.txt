@@ -1,0 +1,9 @@
+
+> prepmate-frontend@0.1.0 dev
+> next dev
+
+  ▲ Next.js 14.2.24
+  - Local:        http://localhost:3001
+
+ ✓ Starting...
+ ✓ Ready in 5.1s
