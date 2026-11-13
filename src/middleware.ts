@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
 
-export function middleware(_request: NextRequest) {
+export function middleware() {
   // Allow all requests through to client-side pages.
   // The pages (/dashboard, /history, /login, /signup) use AuthProvider & useAuth()
   // with Supabase client-side session management (localStorage).
