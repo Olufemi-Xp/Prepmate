@@ -1,6 +1,14 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+  useMemo,
+} from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import type { ProfileRow } from "@/types";
@@ -36,8 +44,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
+  // Keep a ref of current fetched userId to avoid redundant queries
+  const fetchedUserIdRef = useRef<string | null>(null);
+
   const fetchProfile = useCallback(async (userId: string) => {
-    if (!isSupabaseConfigured) return;
+    if (!isSupabaseConfigured || !userId) return;
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -50,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       if (data) {
+        fetchedUserIdRef.current = userId;
         setProfile(data as ProfileRow);
       }
     } catch (err) {
@@ -71,14 +83,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     let mounted = true;
 
-    // 1. Listen for auth state changes first (handles OAuth URL exchange, sign in, sign out)
+    // Listen for auth state changes (handles OAuth URL exchange, sign in, sign out, token refresh)
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
       if (!mounted) return;
 
-      setSession(newSession);
       const currentUser = newSession?.user ?? null;
+      setSession(newSession);
       setUser(currentUser);
 
       if (currentUser) {
@@ -94,15 +106,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             window.location.pathname
           );
         }
-        await fetchProfile(currentUser.id);
+
+        if (fetchedUserIdRef.current !== currentUser.id) {
+          await fetchProfile(currentUser.id);
+        }
       } else {
+        fetchedUserIdRef.current = null;
         setProfile(null);
       }
 
       setIsLoading(false);
     });
 
-    // 2. Initial session hydration
+    // Initial session hydration
     async function initializeAuth() {
       try {
         const {
@@ -118,26 +134,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (initialSession) {
             setSession(initialSession);
             setUser(initialSession.user);
-            await fetchProfile(initialSession.user.id);
-            setIsLoading(false);
-          } else {
-            // If OAuth code or hash is in the URL, wait for onAuthStateChange to exchange it
-            const hasOAuthInUrl =
-              typeof window !== "undefined" &&
-              (window.location.search.includes("code=") ||
-                window.location.hash.includes("access_token="));
-
-            if (!hasOAuthInUrl) {
-              setIsLoading(false);
-            } else {
-              // Safety fallback: if OAuth exchange doesn't fire within 4s, stop loading
-              setTimeout(() => {
-                if (mounted && !user) {
-                  setIsLoading(false);
-                }
-              }, 4000);
+            if (fetchedUserIdRef.current !== initialSession.user.id) {
+              await fetchProfile(initialSession.user.id);
             }
           }
+          setIsLoading(false);
         }
       } catch (err) {
         console.warn("[AuthProvider] Auth init failed:", err);
@@ -153,105 +154,162 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [fetchProfile, user]);
+  }, [fetchProfile]);
 
-  const signInWithEmail = async (email: string, password: string) => {
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
     if (!isSupabaseConfigured) {
-      return {
-        error: new Error(
-          "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to frontend/.env.local and restart the dev server."
-        ),
-      };
+      return { error: new Error("Supabase is not configured. Check environment variables.") };
     }
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      return { error: error ? new Error(error.message) : null };
-    } catch (err) {
-      return { error: err instanceof Error ? err : new Error("Sign in failed") };
-    }
-  };
+      if (error) return { error };
 
-  const signUpWithEmail = async (email: string, password: string, fullName: string) => {
+      if (data.session) {
+        setSession(data.session);
+        setUser(data.user);
+        if (data.user) {
+          await fetchProfile(data.user.id);
+        }
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: err as Error };
+    }
+  }, [fetchProfile]);
+
+  const signUpWithEmail = useCallback(async (email: string, password: string, fullName: string) => {
     if (!isSupabaseConfigured) {
-      return {
-        error: new Error(
-          "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to frontend/.env.local and restart the dev server."
-        ),
-      };
+      return { error: new Error("Supabase is not configured. Check environment variables.") };
     }
     try {
-      const { error } = await supabase.auth.signUp({
+      const siteUrl =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/auth/callback`
+          : undefined;
+
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: {
             full_name: fullName,
           },
+          emailRedirectTo: siteUrl,
         },
       });
-      return { error: error ? new Error(error.message) : null };
-    } catch (err) {
-      return { error: err instanceof Error ? err : new Error("Sign up failed") };
-    }
-  };
 
-  const signInWithGoogle = async () => {
+      if (error) return { error };
+
+      if (data.session) {
+        setSession(data.session);
+        setUser(data.user);
+        if (data.user) {
+          await fetchProfile(data.user.id);
+        }
+      }
+      return { error: null };
+    } catch (err) {
+      return { error: err as Error };
+    }
+  }, [fetchProfile]);
+
+  const signInWithGoogle = useCallback(async () => {
     if (!isSupabaseConfigured) {
-      return {
-        error: new Error(
-          "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to frontend/.env.local and restart the dev server."
-        ),
-      };
+      return { error: new Error("Supabase is not configured. Check environment variables.") };
     }
     try {
+      const redirectTo =
+        typeof window !== "undefined"
+          ? `${window.location.origin}/auth/callback`
+          : undefined;
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: typeof window !== "undefined" ? `${window.location.origin}/dashboard` : undefined,
+          redirectTo,
         },
       });
-      return { error: error ? new Error(error.message) : null };
-    } catch (err) {
-      return { error: err instanceof Error ? err : new Error("Google sign in failed") };
-    }
-  };
 
-  const signOut = async () => {
+      return { error };
+    } catch (err) {
+      return { error: err as Error };
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
     try {
-      await supabase.auth.signOut();
+      if (isSupabaseConfigured) {
+        await Promise.race([
+          supabase.auth.signOut().catch((err) => {
+            console.warn("[AuthProvider] Supabase signOut warning:", err);
+          }),
+          new Promise((resolve) => setTimeout(resolve, 800)),
+        ]);
+      }
+    } catch (err) {
+      console.warn("[AuthProvider] Sign out error:", err);
+    } finally {
+      // Always guarantee local state and tokens are cleared
+      fetchedUserIdRef.current = null;
       setUser(null);
       setSession(null);
       setProfile(null);
-    } catch (err) {
-      console.warn("[AuthProvider] Sign out error:", err);
-    }
-  };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        session,
-        profile,
-        isLoading,
-        signInWithEmail,
-        signUpWithEmail,
-        signInWithGoogle,
-        signOut,
-        refreshProfile,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+      // Explicitly clear Supabase tokens from localStorage
+      if (typeof window !== "undefined") {
+        try {
+          const keysToRemove: string[] = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith("sb-") || key.includes("supabase.auth.token"))) {
+              keysToRemove.push(key);
+            }
+          }
+          keysToRemove.forEach((k) => localStorage.removeItem(k));
+        } catch {
+          // ignore localStorage access limitations
+        }
+
+        // Redirect immediately to login or landing page
+        window.location.href = "/login";
+      }
+    }
+  }, []);
+
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      session,
+      profile,
+      isLoading,
+      signInWithEmail,
+      signUpWithEmail,
+      signInWithGoogle,
+      signOut,
+      refreshProfile,
+    }),
+    [
+      user,
+      session,
+      profile,
+      isLoading,
+      signInWithEmail,
+      signUpWithEmail,
+      signInWithGoogle,
+      signOut,
+      refreshProfile,
+    ]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(): AuthContextType {
+export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
+  if (context === undefined) {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;

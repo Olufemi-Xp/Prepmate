@@ -52,7 +52,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || isLoading}
         className={cn(
-          "inline-flex items-center justify-center font-heading transition-colors duration-150 focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed select-none",
+          "inline-flex items-center justify-center font-heading transition-colors duration-150 focus-visible:outline-none disabled:opacity-40 disabled:cursor-not-allowed select-none pointer-events-auto",
           variantStyles[variant],
           sizeStyles[size],
           className

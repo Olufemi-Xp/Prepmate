@@ -81,12 +81,16 @@ export default function LoginPage() {
     <div className="min-h-screen bg-canvas flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-3">
         <Link href="/" className="inline-flex items-center gap-2 group">
-          <div className="relative h-12 w-12 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm transition-transform duration-150 group-hover:scale-105">
+          <div
+            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm transition-transform duration-150 group-hover:scale-105"
+            style={{ width: 48, height: 48, minWidth: 48, minHeight: 48 }}
+          >
             <Image
               src="/logo.png"
               alt="PrepMate Logo"
-              fill
-              className="object-contain p-1"
+              width={48}
+              height={48}
+              className="h-full w-full object-contain p-0.5"
               priority
             />
           </div>
@@ -100,7 +104,7 @@ export default function LoginPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-surface py-8 px-6 sm:px-10 border border-border rounded-lg shadow-floating space-y-6">
+        <div className="bg-surface py-8 px-6 sm:px-10 border border-border rounded-xl shadow-floating space-y-6">
           {formError && (
             <div className="rounded-md bg-status-danger-bg border border-status-danger-border p-3 flex items-start gap-2.5 text-xs text-status-danger-text">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />

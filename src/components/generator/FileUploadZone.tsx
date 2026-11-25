@@ -25,7 +25,7 @@ interface FileUploadZoneProps {
   className?: string;
 }
 
-export function FileUploadZone({
+export const FileUploadZone = React.memo(function FileUploadZone({
   selectedFile,
   onFileSelect,
   className,
@@ -305,4 +305,4 @@ export function FileUploadZone({
       )}
     </div>
   );
-}
+});

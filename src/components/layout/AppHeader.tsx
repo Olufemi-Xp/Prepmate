@@ -7,19 +7,9 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Menu,
   X,
-  Sparkles,
   BookOpen,
   LogOut,
   User,
@@ -46,7 +36,7 @@ export function AppHeader() {
     {
       label: "Generator",
       href: "/dashboard",
-      icon: Sparkles,
+      icon: undefined,
       active: pathname === "/dashboard",
     },
     {
@@ -74,12 +64,17 @@ export function AppHeader() {
 
           {/* Mobile Logo (Visible on mobile only) */}
           <Link href="/dashboard" className="flex md:hidden items-center gap-2">
-            <div className="relative h-8 w-8 overflow-hidden rounded-md border border-border bg-canvas p-1">
+            <div
+              className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-border bg-canvas p-1"
+              style={{ width: 32, height: 32, minWidth: 32, minHeight: 32, maxWidth: 32, maxHeight: 32 }}
+            >
               <Image
                 src="/logo.png"
                 alt="PrepMate Logo"
-                fill
-                className="object-contain p-0.5"
+                width={32}
+                height={32}
+                style={{ width: "100%", height: "100%", maxWidth: 32, maxHeight: 32, objectFit: "contain" }}
+                className="h-full w-full object-contain p-0.5"
               />
             </div>
           </Link>
@@ -94,7 +89,7 @@ export function AppHeader() {
           </div>
         </div>
 
-        {/* Right Section: Actions & Profile */}
+        {/* Right Section: Actions */}
         <div className="flex items-center gap-3">
           {/* Quick Action Button */}
           {pathname === "/history" && (
@@ -108,57 +103,6 @@ export function AppHeader() {
 
           {/* Theme Toggle */}
           <ThemeToggle />
-
-          {/* User Account Dropdown Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/10 text-brand font-semibold text-xs border border-brand/20 hover:ring-2 hover:ring-border-focus focus:outline-none transition-all"
-                aria-label="User account menu"
-              >
-                {userInitials || <User className="h-4 w-4" />}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-semibold text-content-primary leading-none truncate">
-                    {teacherName}
-                  </p>
-                  <p className="text-xs text-content-secondary leading-none truncate">
-                    {user?.email}
-                  </p>
-                  <div className="pt-1">
-                    <Badge variant="brand" className="text-[9px] h-4 px-1.5 py-0 capitalize">
-                      {profile?.tier || "free"}
-                    </Badge>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard" className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-brand" />
-                  <span>Generator</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/history" className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-brand" />
-                  <span>Saved plans</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => signOut()}
-                className="text-status-danger-text focus:text-status-danger-text focus:bg-status-danger-bg flex items-center gap-2 cursor-pointer"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Sign out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </div>
       </header>
 
@@ -180,12 +124,17 @@ export function AppHeader() {
                 onClick={() => setMobileDrawerOpen(false)}
                 className="flex items-center gap-2.5"
               >
-                <div className="relative h-9 w-9 overflow-hidden rounded-md border border-border bg-canvas p-1 shadow-sm">
+                <div
+                  className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-canvas p-1 shadow-sm"
+                  style={{ width: 36, height: 36, minWidth: 36, minHeight: 36, maxWidth: 36, maxHeight: 36 }}
+                >
                   <Image
                     src="/logo.png"
                     alt="PrepMate Logo"
-                    fill
-                    className="object-contain p-0.5"
+                    width={36}
+                    height={36}
+                    style={{ width: "100%", height: "100%", maxWidth: 36, maxHeight: 36, objectFit: "contain" }}
+                    className="h-full w-full object-contain p-0.5"
                   />
                 </div>
                 <div className="flex flex-col">
@@ -221,11 +170,13 @@ export function AppHeader() {
                         : "text-content-secondary hover:bg-surface-hover hover:text-content-primary"
                     }`}
                   >
-                    <Icon
-                      className={`h-5 w-5 shrink-0 ${
-                        item.active ? "text-brand" : "text-content-secondary"
-                      }`}
-                    />
+                    {Icon && (
+                      <Icon
+                        className={`h-5 w-5 shrink-0 ${
+                          item.active ? "text-brand" : "text-content-secondary"
+                        }`}
+                      />
+                    )}
                     <span>{item.label}</span>
                   </Link>
                 );

@@ -18,18 +18,53 @@ import {
   Tv,
   CheckCircle2,
   Calendar,
+  Timer,
 } from "lucide-react";
+import { useTeachingTimer } from "@/hooks/useTeachingTimer";
+import { TeachingTimerModal } from "./TeachingTimerModal";
 
 interface ModuleTabsProps {
   plan: LessonPlanRow;
   onPlanChange?: (updated: LessonPlanRow) => void;
 }
 
+const GRADE_LABELS: Record<string, string> = {
+  primary_1_3: "Primary 1 – 3",
+  primary_4_6: "Primary 3 – 6",
+  secondary_1_3: "Junior Secondary 1 – 3",
+  secondary_4_6: "Senior Secondary 1 – 3",
+};
+
+const TAB_ORDER = ["all", "note", "summary", "exercise", "assignment"];
+
 export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
   const [activeTab, setActiveTab] = useState("all");
+  const [tabDirection, setTabDirection] = useState<"forward" | "reverse">("forward");
   const [isLiveOpen, setIsLiveOpen] = useState(false);
+  const [isTimerOpen, setIsTimerOpen] = useState(false);
   const [currentPlan, setCurrentPlan] = useState<LessonPlanRow>(plan);
   const { mutateAsync: updatePlan } = useUpdatePlan();
+
+  const handleTabChange = (nextTab: string) => {
+    const currentIdx = TAB_ORDER.indexOf(activeTab);
+    const nextIdx = TAB_ORDER.indexOf(nextTab);
+    if (nextIdx >= currentIdx) {
+      setTabDirection("forward");
+    } else {
+      setTabDirection("reverse");
+    }
+    setActiveTab(nextTab);
+  };
+
+  const timer = useTeachingTimer({
+    planId: currentPlan.id,
+  });
+
+  const formatTimerDisplay = (totalSec: number) => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
 
   // Sync internal state when outer plan changes
   React.useEffect(() => {
@@ -78,6 +113,16 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
         plan={currentPlan}
         open={isLiveOpen}
         onClose={() => setIsLiveOpen(false)}
+        timer={timer}
+        onOpenTimer={() => setIsTimerOpen(true)}
+      />
+
+      {/* Teaching Session Countdown Timer Modal / Dock */}
+      <TeachingTimerModal
+        timer={timer}
+        open={isTimerOpen}
+        onClose={() => setIsTimerOpen(false)}
+        planTitle={currentPlan.title}
       />
 
       {/* Editor Header Bar */}
@@ -88,8 +133,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               <CheckCircle2 className="h-3 w-3" />
               Saved
             </Badge>
-            <Badge variant="brand" className="uppercase text-[10px]">
-              {currentPlan.grade_level.replace(/_/g, " ")}
+            <Badge variant="brand" className="text-[10px]">
+              {GRADE_LABELS[currentPlan.grade_level] || currentPlan.grade_level.replace(/_/g, " ")}
             </Badge>
             <span className="flex items-center gap-1 text-xs text-content-muted">
               <Calendar className="h-3 w-3" />
@@ -102,9 +147,39 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
           </h2>
         </div>
 
-        {/* Live Teaching Mode & Export Actions */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Live Teaching Mode, Timer & Export Actions */}
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
           <ExportMenu plan={currentPlan} />
+
+          {/* Teaching Session Timer Button */}
+          <Button
+            variant={timer.status === "running" ? "primary" : "outline"}
+            size="md"
+            onClick={() => setIsTimerOpen(true)}
+            className={`gap-2 shadow-sm font-semibold transition-all ${
+              timer.isWarningPhase
+                ? "bg-status-warning-bg text-status-warning-text border-status-warning-border animate-pulse shadow-sm"
+                : timer.status === "running"
+                ? "bg-brand text-content-inverted border-brand animate-pulse"
+                : timer.status === "paused"
+                ? "border-status-warning-border bg-status-warning-bg text-status-warning-text"
+                : ""
+            }`}
+            title="Configure and manage per-module teaching session timers"
+          >
+            <Timer className={`h-4 w-4 ${timer.status === "running" ? "animate-pulse" : ""}`} />
+            {timer.status === "running" ? (
+              <span className="font-mono">
+                {timer.activeModule.shortTitle}: {formatTimerDisplay(timer.secondsRemaining)}
+              </span>
+            ) : timer.status === "paused" ? (
+              <span className="font-mono">
+                Paused ({formatTimerDisplay(timer.secondsRemaining)})
+              </span>
+            ) : (
+              <span>Session timer</span>
+            )}
+          </Button>
 
           <Button
             variant="primary"
@@ -119,7 +194,7 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
       </div>
 
       {/* Module Tabs Navigation */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
         <div className="flex items-center justify-between overflow-x-auto pb-1">
           <TabsList className="h-11">
             <TabsTrigger value="all" className="gap-1.5 text-xs sm:text-sm">
@@ -146,7 +221,12 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
         </div>
 
         {/* Tab 1: All 4 Modules (2x2 Grid View) */}
-        <TabsContent value="all" className="mt-4">
+        <TabsContent
+          value="all"
+          className={`mt-4 overflow-hidden ${
+            tabDirection === "forward" ? "animate-slide-in-right" : "animate-slide-in-left"
+          }`}
+        >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <ModuleCard
               title="1. Lesson Note"
@@ -184,7 +264,12 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
         </TabsContent>
 
         {/* Tab 2: Lesson Note Only */}
-        <TabsContent value="note" className="mt-4">
+        <TabsContent
+          value="note"
+          className={`mt-4 overflow-hidden ${
+            tabDirection === "forward" ? "animate-slide-in-right" : "animate-slide-in-left"
+          }`}
+        >
           <ModuleCard
             title="1. Lesson Note"
             badge="Instructional Prose"
@@ -196,7 +281,12 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
         </TabsContent>
 
         {/* Tab 3: Summary Only */}
-        <TabsContent value="summary" className="mt-4">
+        <TabsContent
+          value="summary"
+          className={`mt-4 overflow-hidden ${
+            tabDirection === "forward" ? "animate-slide-in-right" : "animate-slide-in-left"
+          }`}
+        >
           <ModuleCard
             title="2. Quick Summary"
             badge="Key Takeaways"
@@ -208,7 +298,12 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
         </TabsContent>
 
         {/* Tab 4: Class Exercise Only */}
-        <TabsContent value="exercise" className="mt-4">
+        <TabsContent
+          value="exercise"
+          className={`mt-4 overflow-hidden ${
+            tabDirection === "forward" ? "animate-slide-in-right" : "animate-slide-in-left"
+          }`}
+        >
           <ModuleCard
             title="3. Class Exercise"
             badge="Interactive Practice"
@@ -220,7 +315,12 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
         </TabsContent>
 
         {/* Tab 5: Assignment Only */}
-        <TabsContent value="assignment" className="mt-4">
+        <TabsContent
+          value="assignment"
+          className={`mt-4 overflow-hidden ${
+            tabDirection === "forward" ? "animate-slide-in-right" : "animate-slide-in-left"
+          }`}
+        >
           <ModuleCard
             title="4. Homework Assignment"
             badge="Take-Home Problem Sets"

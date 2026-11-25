@@ -41,23 +41,29 @@ export class ErrorBoundary extends React.Component<
   render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="rounded-xl border border-status-danger-border bg-status-danger-bg p-6 text-center space-y-3 my-4">
-          <AlertCircle className="h-8 w-8 text-status-danger-text mx-auto" />
-          <h3 className="text-base font-heading font-semibold text-status-danger-text">
-            {this.props.fallbackTitle || "Something went wrong"}
-          </h3>
-          <p className="text-xs text-content-secondary max-w-md mx-auto">
-            {this.state.errorMessage}
-          </p>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={this.handleReset}
-            className="gap-1.5"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Try again</span>
-          </Button>
+        <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
+          <div className="max-w-md w-full rounded-xl border border-border bg-surface p-8 text-center space-y-4 shadow-floating">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-status-danger-bg text-status-danger-text">
+              <AlertCircle className="h-6 w-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-xl font-heading font-bold text-content-primary">
+                {this.props.fallbackTitle || "Something went wrong"}
+              </h2>
+              <p className="text-xs sm:text-sm text-content-secondary leading-relaxed font-mono bg-canvas p-3 rounded border border-border text-left overflow-auto max-h-40 break-words">
+                {this.state.errorMessage}
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={this.handleReset}
+              className="gap-1.5"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Try again</span>
+            </Button>
+          </div>
         </div>
       );
     }
@@ -65,4 +71,3 @@ export class ErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
-

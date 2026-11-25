@@ -30,7 +30,7 @@ export function ModulePreviewSection() {
           <div className="border-b border-border bg-canvas/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-xs text-content-secondary font-medium">
-                Sample lesson plan / Primary 4 to 6
+                Sample lesson plan / Primary 3 – 6
               </div>
               <h3 className="text-base sm:text-lg font-heading font-semibold text-content-primary mt-1">
                 Fractions: addition and subtraction with like denominators

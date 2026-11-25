@@ -14,7 +14,7 @@ interface PromptInputProps {
   className?: string;
 }
 
-export function PromptInput({
+export const PromptInput = React.memo(function PromptInput({
   value = "",
   onChange,
   hasError = false,
@@ -66,5 +66,5 @@ export function PromptInput({
       </p>
     </div>
   );
-}
+});
 

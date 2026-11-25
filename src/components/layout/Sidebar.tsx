@@ -6,7 +6,6 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  Sparkles,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -15,6 +14,14 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface SidebarProps {
   className?: string;
@@ -56,7 +63,7 @@ export function Sidebar({
     {
       label: "Generator",
       href: "/dashboard",
-      icon: Sparkles,
+      icon: undefined,
       active: pathname === "/dashboard",
     },
     {
@@ -93,12 +100,17 @@ export function Sidebar({
             isCollapsed && "justify-center"
           )}
         >
-          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-canvas p-1 shadow-sm">
+          <div
+            className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-canvas p-1 shadow-sm"
+            style={{ width: 36, height: 36, minWidth: 36, minHeight: 36, maxWidth: 36, maxHeight: 36 }}
+          >
             <Image
               src="/logo.png"
               alt="PrepMate Logo"
-              fill
-              className="object-contain p-0.5"
+              width={36}
+              height={36}
+              style={{ width: "100%", height: "100%", maxWidth: 36, maxHeight: 36, objectFit: "contain" }}
+              className="h-full w-full object-contain p-0.5"
             />
           </div>
           {!isCollapsed && (
@@ -142,12 +154,23 @@ export function Sidebar({
                 isCollapsed && "justify-center px-0 border-l-0"
               )}
             >
-              <Icon
-                className={cn(
-                  "h-5 w-5 shrink-0",
-                  item.active ? "text-brand" : "text-content-secondary"
-                )}
-              />
+              {Icon ? (
+                <Icon
+                  className={cn(
+                    "h-5 w-5 shrink-0",
+                    item.active ? "text-brand" : "text-content-secondary"
+                  )}
+                />
+              ) : isCollapsed ? (
+                <span
+                  className={cn(
+                    "h-5 w-5 flex items-center justify-center font-bold text-xs select-none",
+                    item.active ? "text-brand" : "text-content-secondary"
+                  )}
+                >
+                  {item.label.charAt(0)}
+                </span>
+              ) : null}
               {!isCollapsed && <span className="truncate">{item.label}</span>}
             </Link>
           );
@@ -167,41 +190,75 @@ export function Sidebar({
           </button>
         )}
 
-        {/* User Card */}
-        <div
-          className={cn(
-            "flex items-center gap-2.5 rounded-md p-2 bg-canvas/60 border border-border/60",
-            isCollapsed && "justify-center p-1.5"
-          )}
-        >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand font-semibold text-xs border border-brand/20">
-            {userInitials || <User className="h-4 w-4" />}
-          </div>
+        {/* User Account Relocated Dropdown */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            {isCollapsed ? (
+              <button
+                type="button"
+                className="flex h-9 w-9 mx-auto items-center justify-center rounded-full bg-brand/10 text-brand font-semibold text-xs border border-brand/20 hover:ring-2 hover:ring-border-focus focus:outline-none transition-all cursor-pointer"
+                aria-label="User account menu"
+                title={teacherName}
+              >
+                {userInitials || <User className="h-4 w-4" />}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="w-full flex items-center gap-2.5 rounded-md p-2 bg-canvas/70 border border-border/80 hover:bg-surface-hover hover:border-border text-left transition-colors focus:outline-none focus:ring-2 focus:ring-border-focus cursor-pointer group"
+                aria-label="User account menu"
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand font-semibold text-xs border border-brand/20 group-hover:ring-1 group-hover:ring-brand/40">
+                  {userInitials || <User className="h-4 w-4" />}
+                </div>
 
-          {!isCollapsed && (
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-content-primary truncate">
-                {teacherName}
-              </p>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <Badge variant="brand" className="text-[9px] h-4 px-1 py-0 capitalize">
-                  {profile?.tier || "free"}
-                </Badge>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-content-primary truncate">
+                    {teacherName}
+                  </p>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <Badge variant="brand" className="text-[9px] h-4 px-1 py-0 capitalize">
+                      {profile?.tier || "free"}
+                    </Badge>
+                  </div>
+                </div>
+              </button>
+            )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side={isCollapsed ? "right" : "top"}
+            align={isCollapsed ? "end" : "start"}
+            className="w-56 mb-2"
+          >
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-semibold text-content-primary leading-none truncate">
+                  {teacherName}
+                </p>
+                <p className="text-xs text-content-secondary leading-none truncate">
+                  {user?.email || "teacher@prepmate.app"}
+                </p>
+                <div className="pt-1">
+                  <Badge variant="brand" className="text-[9px] h-4 px-1.5 py-0 capitalize">
+                    {profile?.tier || "free"}
+                  </Badge>
+                </div>
               </div>
-            </div>
-          )}
-
-          {!isCollapsed && (
-            <button
-              type="button"
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={(e) => {
+                e.preventDefault();
+                signOut();
+              }}
               onClick={() => signOut()}
-              title="Sign out"
-              className="flex h-7 w-7 items-center justify-center rounded text-content-muted hover:text-status-danger-text hover:bg-status-danger-bg transition-colors"
+              className="text-status-danger-text focus:text-status-danger-text focus:bg-status-danger-bg flex items-center gap-2 cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
+              <LogOut className="h-4 w-4" />
+              <span>Sign out</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </aside>
   );

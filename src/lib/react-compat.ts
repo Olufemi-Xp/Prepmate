@@ -1,0 +1,4 @@
+/**
+ * No-op shim
+ */
+export {};

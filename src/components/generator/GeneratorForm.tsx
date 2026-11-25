@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import type { GradeLevel, InputType } from "@/types";
 import { FileUploadZone } from "./FileUploadZone";
 import { GradeSelector } from "./GradeSelector";
@@ -25,6 +25,20 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
   const [gradeLevel, setGradeLevel] = useState<GradeLevel>("primary_4_6");
   const [customContext, setCustomContext] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const handleFileSelect = useCallback((file: File | null) => {
+    setSelectedFile(file);
+    setValidationError(null);
+  }, []);
+
+  const handlePromptChange = useCallback((val: string) => {
+    setCustomContext(val);
+    setValidationError(null);
+  }, []);
+
+  const handleGradeChange = useCallback((val: GradeLevel) => {
+    setGradeLevel(val);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,19 +99,13 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
 
         <FileUploadZone
           selectedFile={selectedFile}
-          onFileSelect={(file) => {
-            setSelectedFile(file);
-            setValidationError(null);
-          }}
+          onFileSelect={handleFileSelect}
         />
 
         <div className="pt-2">
           <PromptInput
             value={customContext}
-            onChange={(val) => {
-              setCustomContext(val);
-              setValidationError(null);
-            }}
+            onChange={handlePromptChange}
           />
         </div>
       </div>
@@ -115,7 +123,7 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
 
         <GradeSelector
           value={gradeLevel}
-          onChange={setGradeLevel}
+          onChange={handleGradeChange}
         />
       </div>
 

@@ -5,12 +5,12 @@ import { Sparkles, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const LOADING_STATUSES = [
-  "Running multimodal OCR extraction on curriculum source...",
+  "Running OCR extraction on curriculum source...",
   "Calibrating vocabulary and exercises to selected grade tier...",
-  "Formatting Lesson Note with clear learning objectives...",
-  "Synthesizing high-retention student summaries...",
-  "Designing interactive classroom activities & homework sets...",
-  "Finalizing structured output modules...",
+  "Formatting lesson notes and learning objectives...",
+  "Summarizing core concepts...",
+  "Designing classroom activities and homework sets...",
+  "Finalizing modules...",
 ];
 
 export function GenerationLoadingState() {
@@ -34,7 +34,7 @@ export function GenerationLoadingState() {
           </div>
           <div>
             <h3 className="text-sm font-heading font-bold text-content-primary">
-              AI Generation in Progress
+              Generating lesson modules
             </h3>
             <p className="text-xs text-brand font-medium animate-pulse">
               {LOADING_STATUSES[statusIndex]}
@@ -43,7 +43,7 @@ export function GenerationLoadingState() {
         </div>
         <Badge variant="brand" className="text-[10px] w-fit">
           <Sparkles className="h-3 w-3 mr-1" />
-          Multimodal Synthesis
+          Lesson planner
         </Badge>
       </div>
 

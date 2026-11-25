@@ -32,8 +32,24 @@ export function PlanDetailModal({
   if (!currentPlan) return null;
 
   return (
-    <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 md:p-8">
+    <Dialog open={open} onOpenChange={(val) => !val && onClose()} modal={false}>
+      <DialogContent 
+        className="max-w-5xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 md:p-8"
+        onPointerDownOutside={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest?.('[data-prepmate-modal="true"]')) {
+            e.preventDefault();
+            return;
+          }
+        }}
+        onInteractOutside={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest?.('[data-prepmate-modal="true"]')) {
+            e.preventDefault();
+            return;
+          }
+        }}
+      >
         <DialogHeader className="sr-only">
           <DialogTitle>{currentPlan.title}</DialogTitle>
         </DialogHeader>

@@ -10,12 +10,16 @@ export function Footer() {
           {/* Brand Info */}
           <div className="md:col-span-2 space-y-4">
             <Link href="/" className="flex items-center gap-3">
-              <div className="relative h-9 w-9 overflow-hidden rounded-md border border-border bg-canvas p-1">
+              <div
+                className="relative h-9 w-9 shrink-0 overflow-hidden rounded-md border border-border bg-canvas p-1"
+                style={{ width: 36, height: 36, minWidth: 36, minHeight: 36 }}
+              >
                 <Image
                   src="/logo.png"
                   alt="PrepMate Logo"
-                  fill
-                  className="object-contain p-0.5"
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-contain p-0.5"
                 />
               </div>
               <span className="font-heading text-xl font-bold tracking-tight text-content-primary">

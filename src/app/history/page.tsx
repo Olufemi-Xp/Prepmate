@@ -201,13 +201,13 @@ export default function HistoryPage() {
         <div className="rounded-xl border border-red-200 bg-red-50 p-8 text-center space-y-3 dark:border-red-900/50 dark:bg-red-950/30">
           <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
           <h3 className="text-base font-heading font-semibold text-red-800 dark:text-red-300">
-            Failed to Load Library
+            Failed to load library
           </h3>
           <p className="text-xs text-red-600 dark:text-red-400 max-w-md mx-auto">
             {error?.message || "An unexpected error occurred while loading your saved lesson plans."}
           </p>
           <Button variant="secondary" size="sm" onClick={() => refetch()}>
-            Try Again
+            Try again
           </Button>
         </div>
       )}

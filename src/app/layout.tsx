@@ -38,15 +38,17 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-canvas text-content-primary min-h-screen`}
       >
-        <QueryProvider>
-          <ThemeProvider>
-            <AuthProvider>
-              <ToastProvider>
-                <ErrorBoundary>{children}</ErrorBoundary>
-              </ToastProvider>
-            </AuthProvider>
-          </ThemeProvider>
-        </QueryProvider>
+        <ErrorBoundary>
+          <QueryProvider>
+            <ThemeProvider>
+              <AuthProvider>
+                <ToastProvider>
+                  {children}
+                </ToastProvider>
+              </AuthProvider>
+            </ThemeProvider>
+          </QueryProvider>
+        </ErrorBoundary>
       </body>
     </html>
   );

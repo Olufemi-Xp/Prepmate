@@ -69,7 +69,7 @@ export default function DashboardPage() {
         <div className="rounded-md bg-status-danger-bg border border-status-danger-border p-4 flex items-start gap-3 text-sm text-status-danger-text animate-in fade-in duration-150">
           <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <p className="font-semibold">Generation Notice</p>
+            <p className="font-semibold">Generation notice</p>
             <p className="text-xs leading-relaxed">{generationError}</p>
           </div>
         </div>

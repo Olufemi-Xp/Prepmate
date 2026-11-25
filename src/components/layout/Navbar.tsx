@@ -15,12 +15,17 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto flex h-18 items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo & Title */}
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="relative h-10 w-10 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm transition-transform duration-150 group-hover:scale-105">
+          <div
+            className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-sm transition-transform duration-150 group-hover:scale-105"
+            style={{ width: 40, height: 40, minWidth: 40, minHeight: 40, maxWidth: 40, maxHeight: 40 }}
+          >
             <Image
               src="/logo.png"
               alt="PrepMate Logo"
-              fill
-              className="object-contain p-1"
+              width={40}
+              height={40}
+              style={{ width: "100%", height: "100%", maxWidth: 40, maxHeight: 40, objectFit: "contain" }}
+              className="h-full w-full object-contain p-0.5"
               priority
             />
           </div>

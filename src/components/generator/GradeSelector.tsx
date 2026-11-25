@@ -52,7 +52,7 @@ interface GradeSelectorProps {
   className?: string;
 }
 
-export function GradeSelector({
+export const GradeSelector = React.memo(function GradeSelector({
   value,
   onChange,
   hasError = false,
@@ -117,5 +117,5 @@ export function GradeSelector({
       </div>
     </div>
   );
-}
+});
 

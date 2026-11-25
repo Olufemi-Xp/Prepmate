@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import type { LessonPlanRow } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,55 +14,217 @@ import {
   Activity,
   Home,
   Tv,
+  Timer,
+  Play,
+  Pause,
+  RotateCcw,
+  Volume2,
+  VolumeX,
+  ArrowRightToLine,
+  ArrowLeftToLine,
+  ArrowUpToLine,
+  ArrowDownToLine,
+  Minimize2,
+  Maximize2,
+  Plus,
+  Minus,
+  SkipBack,
+  SkipForward,
+  GripVertical,
 } from "lucide-react";
+import type { useTeachingTimer } from "@/hooks/useTeachingTimer";
+
+type PresentationDockEdge = "right" | "left" | "top" | "bottom";
 
 interface LivePresentationModalProps {
   plan: LessonPlanRow;
   open: boolean;
   onClose: () => void;
+  timer?: ReturnType<typeof useTeachingTimer>;
+  onOpenTimer?: () => void;
 }
 
 export function LivePresentationModal({
   plan,
   open,
   onClose,
+  timer,
+  onOpenTimer,
 }: LivePresentationModalProps) {
+  const [mounted, setMounted] = useState<boolean>(false);
   const [currentStep, setCurrentStep] = useState<number>(0);
+  const [slideDirection, setSlideDirection] = useState<"forward" | "reverse">("forward");
+  const canvasRef = useRef<HTMLElement | null>(null);
+
+  // Dockable minimized timer states inside Presentation Mode
+  const [timerDocked, setTimerDocked] = useState<boolean>(true);
+  const [dockEdge, setDockEdge] = useState<PresentationDockEdge>("right");
+  const [timerDragPos, setTimerDragPos] = useState<{ x: number; y: number } | null>(null);
+  const [showEdgePicker, setShowEdgePicker] = useState<boolean>(false);
+  const isDraggingTimerRef = useRef<boolean>(false);
+  const hasDraggedRef = useRef<boolean>(false);
+  const timerDragStartRef = useRef<{ clientX: number; clientY: number; startX: number; startY: number }>({
+    clientX: 0,
+    clientY: 0,
+    startX: 0,
+    startY: 0,
+  });
+
+  const dockToEdge = (edge: PresentationDockEdge) => {
+    setDockEdge(edge);
+    setTimerDocked(true);
+    setShowEdgePicker(false);
+    setTimerDragPos(null);
+  };
+
+  const handleTimerPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const currentX = timerDragPos?.x ?? (window.innerWidth - 340);
+    const currentY = timerDragPos?.y ?? (window.innerHeight - 200);
+
+    hasDraggedRef.current = false;
+    timerDragStartRef.current = {
+      clientX: e.clientX,
+      clientY: e.clientY,
+      startX: currentX,
+      startY: currentY,
+    };
+    isDraggingTimerRef.current = true;
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {}
+  };
+
+  const handleTimerPointerMove = (e: React.PointerEvent) => {
+    if (!isDraggingTimerRef.current) return;
+    const dx = e.clientX - timerDragStartRef.current.clientX;
+    const dy = e.clientY - timerDragStartRef.current.clientY;
+
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+      hasDraggedRef.current = true;
+    }
+
+    const newX = Math.max(16, Math.min(window.innerWidth - 320, timerDragStartRef.current.startX + dx));
+    const newY = Math.max(80, Math.min(window.innerHeight - 180, timerDragStartRef.current.startY + dy));
+
+    setTimerDragPos({ x: newX, y: newY });
+  };
+
+  const handleTimerPointerUp = (e: React.PointerEvent) => {
+    if (!isDraggingTimerRef.current) return;
+    isDraggingTimerRef.current = false;
+    try {
+      (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
+    } catch {}
+
+    // Only auto-dock if the teacher genuinely dragged the widget near an edge
+    if (hasDraggedRef.current) {
+      const x = e.clientX;
+      const y = e.clientY;
+      const threshold = 80;
+
+      if (x >= window.innerWidth - threshold) {
+        dockToEdge("right");
+      } else if (x <= threshold) {
+        dockToEdge("left");
+      } else if (y <= threshold + 72) {
+        dockToEdge("top");
+      } else if (y >= window.innerHeight - threshold - 80) {
+        dockToEdge("bottom");
+      }
+    }
+  };
+
+  const formatTimerClock = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  };
+
+  // Mount flag for safe client-side portal rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock body scroll while presentation mode is open
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  // Reset scroll position to top when switching modules
+  useEffect(() => {
+    if (canvasRef.current) {
+      canvasRef.current.scrollTop = 0;
+    }
+  }, [currentStep]);
 
   const steps = [
     {
       title: "1. Lesson note",
+      shortTitle: "Lesson Note",
       badge: "Lesson note",
       icon: BookOpen,
       content: plan.lesson_note,
     },
     {
       title: "2. Summary",
+      shortTitle: "Summary",
       badge: "Summary",
       icon: FileText,
       content: plan.summary,
     },
     {
       title: "3. Class exercise",
+      shortTitle: "Class Exercise",
       badge: "Class exercise",
       icon: Activity,
       content: plan.class_exercise,
     },
     {
-      title: "4. Assignment",
+      title: "4. Homework assignment",
+      shortTitle: "Homework Assignment",
       badge: "Assignment",
       icon: Home,
       content: plan.assignment,
     },
   ];
 
+  const goToStep = useCallback(
+    (target: number) => {
+      if (target === currentStep || target < 0 || target >= steps.length) return;
+      setSlideDirection(target > currentStep ? "forward" : "reverse");
+      setCurrentStep(target);
+    },
+    [currentStep, steps.length]
+  );
+
   const handleNext = useCallback(() => {
-    setCurrentStep((prev) => (prev < steps.length - 1 ? prev + 1 : prev));
-  }, [steps.length]);
+    if (currentStep < steps.length - 1) {
+      setSlideDirection("forward");
+      setCurrentStep((prev) => prev + 1);
+    }
+  }, [currentStep, steps.length]);
 
   const handlePrev = useCallback(() => {
-    setCurrentStep((prev) => (prev > 0 ? prev - 1 : prev));
-  }, []);
+    if (currentStep > 0) {
+      setSlideDirection("reverse");
+      setCurrentStep((prev) => prev - 1);
+    }
+  }, [currentStep]);
+
+  // Automatically sync presentation slide when timer advances modules
+  useEffect(() => {
+    if (!open || !timer) return;
+    if (timer.status === "running" && timer.activeModuleIndex !== currentStep) {
+      setSlideDirection(timer.activeModuleIndex > currentStep ? "forward" : "reverse");
+      setCurrentStep(timer.activeModuleIndex);
+    }
+  }, [open, timer?.activeModuleIndex, timer?.status, currentStep]);
 
   // Keyboard navigation shortcuts
   useEffect(() => {
@@ -81,7 +244,7 @@ export function LivePresentationModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose, handleNext, handlePrev]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const activeStep = steps[currentStep];
   const StepIcon = activeStep.icon;
@@ -152,58 +315,143 @@ export function LivePresentationModal({
     });
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-canvas text-content-primary flex flex-col overflow-hidden animate-in fade-in duration-200">
+  const modalContent = (
+    <div
+      data-prepmate-modal="true"
+      className="fixed inset-0 z-[100] h-screen w-screen bg-canvas text-content-primary flex flex-col overflow-hidden select-text animate-in fade-in duration-150 pointer-events-auto"
+    >
       {/* Top Presentation Bar */}
-      <div className="flex h-18 items-center justify-between border-b border-border bg-surface px-6 sm:px-12 shrink-0">
-        <div className="flex items-center gap-3">
-          <Badge variant="brand" className="gap-1.5 py-1 px-2.5">
-            <Tv className="h-3.5 w-3.5" />
-            Presentation mode
-          </Badge>
-          <span className="text-sm font-semibold text-content-muted hidden sm:inline">
-            • {plan.title}
-          </span>
+      <header className="flex h-18 items-center justify-between border-b border-border bg-surface px-6 sm:px-12 shrink-0 z-20">
+        {/* Left: Clean, high-contrast Presentation Mode rectangular box */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-border bg-canvas/80 text-content-primary shadow-xs select-none">
+            <Tv className="h-4 w-4 text-brand shrink-0" />
+            <span className="font-heading font-semibold text-xs sm:text-sm tracking-normal text-content-primary whitespace-nowrap">
+              Presentation mode
+            </span>
+          </div>
+          {plan?.title && (
+            <span className="text-xs sm:text-sm font-medium text-content-secondary hidden sm:inline truncate max-w-xs md:max-w-md">
+              • {plan.title}
+            </span>
+          )}
         </div>
 
-        {/* Step Tabs Pill Group */}
-        <div className="hidden md:flex items-center gap-1.5 bg-canvas p-1 rounded-lg border border-border">
-          {steps.map((step, idx) => (
-            <button
-              key={idx}
-              onClick={() => setCurrentStep(idx)}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all ${currentStep === idx
-                ? "bg-brand text-content-inverted shadow-sm"
-                : "text-content-secondary hover:text-content-primary hover:bg-surface"
-                }`}
-            >
-              {idx + 1}. {step.title.split(". ")[1]}
-            </button>
-          ))}
-        </div>
-
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-content-secondary hover:text-content-primary hover:bg-surface-hover transition-colors"
-          title="Exit Fullscreen (Esc)"
+        {/* Center: Restored 4 Module Navigation Buttons */}
+        <nav
+          aria-label="Presentation modules"
+          className="hidden md:flex items-center gap-1.5 bg-canvas p-1 rounded-lg border border-border"
         >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
+          {steps.map((step, idx) => {
+            const isActive = currentStep === idx;
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => goToStep(idx)}
+                className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? "bg-brand text-content-inverted shadow-sm"
+                    : "text-content-secondary hover:text-content-primary hover:bg-surface"
+                }`}
+              >
+                {step.shortTitle}
+              </button>
+            );
+          })}
+        </nav>
 
-      {/* Main Slide Reading Canvas */}
-      <div className="flex-1 overflow-y-auto px-6 sm:px-16 lg:px-24 py-8 sm:py-12">
-        <div className="max-w-4xl mx-auto space-y-6">
+        {/* Right Section: Timer Controls & Close Button */}
+        <div className="flex items-center gap-3">
+          {timer && (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onOpenTimer}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                  timer.isWarningPhase
+                    ? "border-status-warning-border bg-status-warning-bg text-status-warning-text animate-pulse shadow-sm"
+                    : timer.status === "running"
+                    ? "border-brand/40 bg-brand/10 text-brand shadow-sm"
+                    : timer.status === "paused"
+                    ? "border-status-warning-border bg-status-warning-bg text-status-warning-text"
+                    : "border-border bg-surface hover:bg-surface-hover text-content-secondary"
+                }`}
+                title="Open teaching timer settings"
+              >
+                <Timer
+                  className={`h-3.5 w-3.5 ${
+                    timer.status === "running" ? "animate-pulse" : ""
+                  }`}
+                />
+                <span className="font-mono font-bold">
+                  {Math.floor(timer.secondsRemaining / 60)
+                    .toString()
+                    .padStart(2, "0")}
+                  :
+                  {(timer.secondsRemaining % 60)
+                    .toString()
+                    .padStart(2, "0")}
+                </span>
+                <span className="text-[10px] hidden sm:inline opacity-75">
+                  ({timer.activeModule.shortTitle})
+                </span>
+              </button>
+
+              {timer.status === "running" ? (
+                <button
+                  type="button"
+                  onClick={timer.pause}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface text-content-secondary hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                  title="Pause session timer"
+                >
+                  <Pause className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={timer.status === "paused" ? timer.resume : timer.start}
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-brand bg-brand text-content-inverted hover:bg-brand-hover transition-colors cursor-pointer"
+                  title="Start session timer"
+                >
+                  <Play className="h-3.5 w-3.5 ml-0.5 fill-current" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Close Button */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-content-secondary hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+            title="Exit Fullscreen (Esc)"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+
+      {/* Main Slide Reading Canvas with min-h-0 and native smooth vertical scroll */}
+      <main
+        ref={canvasRef}
+        tabIndex={0}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 sm:px-16 lg:px-24 py-8 sm:py-12 focus:outline-none"
+      >
+        <div
+          key={currentStep}
+          className={`max-w-4xl mx-auto space-y-8 ${
+            slideDirection === "forward" ? "animate-slide-in-right" : "animate-slide-in-left"
+          }`}
+        >
           {/* Step Header */}
-          <div className="flex items-center justify-between border-b border-border pb-4">
+          <div className="flex items-center justify-between border-b border-border pb-5">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-brand/10 text-brand flex items-center justify-center shrink-0">
+              <div className="h-11 w-11 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
                 <StepIcon className="h-5 w-5" />
               </div>
               <div>
-                <h1 className="text-2xl sm:text-3xl font-heading font-extrabold text-content-primary">
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-heading font-extrabold text-content-primary tracking-tight">
                   {activeStep.title}
                 </h1>
                 <Badge variant="neutral" className="text-xs mt-1">
@@ -212,47 +460,339 @@ export function LivePresentationModal({
               </div>
             </div>
 
-            <div className="text-sm font-mono text-content-muted">
-              Slide {currentStep + 1} of {steps.length}
+            <div className="text-sm font-mono font-semibold text-content-muted">
+              Module {currentStep + 1} of {steps.length}
             </div>
           </div>
 
           {/* Large High-Contrast Content */}
-          <div className="prose-readable py-4">
+          <div className="prose-readable py-2">
             {renderPresentationText(activeStep.content)}
           </div>
         </div>
-      </div>
+      </main>
 
-      {/* Bottom Control Bar */}
-      <div className="flex h-20 items-center justify-between border-t border-border bg-surface px-6 sm:px-12 shrink-0">
+      {/* Clean Footer Navigation — Previous Module (Bottom-Left) & Next Module (Bottom-Right) ONLY */}
+      <footer className="flex h-20 items-center justify-between border-t border-border bg-surface px-6 sm:px-12 shrink-0 select-none z-20">
+        {/* Bottom-Left: Previous Module */}
         <Button
           variant="secondary"
-          size="md"
+          size="lg"
           onClick={handlePrev}
           disabled={currentStep === 0}
-          className="gap-1.5"
+          className="gap-2 h-11 px-5 font-semibold shadow-xs cursor-pointer disabled:cursor-not-allowed"
         >
           <ChevronLeft className="h-4 w-4" />
           <span>Previous Module</span>
         </Button>
 
-        <span className="text-xs font-medium text-content-muted hidden sm:inline">
-          Use [←] and [→] arrow keys to navigate slides • [Esc] to exit
-        </span>
-
+        {/* Bottom-Right: Next Module */}
         <Button
           variant={currentStep === steps.length - 1 ? "secondary" : "primary"}
-          size="md"
+          size="lg"
           onClick={handleNext}
           disabled={currentStep === steps.length - 1}
-          className="gap-1.5"
+          className="gap-2 h-11 px-5 font-semibold shadow-xs cursor-pointer disabled:cursor-not-allowed"
         >
           <span>Next Module</span>
           <ChevronRight className="h-4 w-4" />
         </Button>
-      </div>
+      </footer>
+
+      {/* Docked Timer Handle Tab */}
+      {timer && timerDocked && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setTimerDocked(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") setTimerDocked(false);
+          }}
+          data-prepmate-modal="true"
+          className={`fixed z-[110] flex items-center cursor-pointer shadow-floating backdrop-blur-md transition-all duration-200 select-none pointer-events-auto ${
+            dockEdge === "right"
+              ? "right-0 top-1/2 -translate-y-1/2 rounded-l-2xl border-y border-l border-border bg-surface/95 pl-3 pr-2 py-3.5 hover:translate-x-[-4px] flex-col gap-2"
+              : dockEdge === "left"
+              ? "left-0 top-1/2 -translate-y-1/2 rounded-r-2xl border-y border-r border-border bg-surface/95 pr-3 pl-2 py-3.5 hover:translate-x-[4px] flex-col gap-2"
+              : dockEdge === "top"
+              ? "top-20 left-1/2 -translate-x-1/2 rounded-b-2xl border-x border-b border-border bg-surface/95 pt-2 pb-3 px-5 hover:translate-y-[4px] flex-row gap-3"
+              : "bottom-22 left-1/2 -translate-x-1/2 rounded-t-2xl border-x border-t border-border bg-surface/95 pb-2 pt-3 px-5 hover:translate-y-[-4px] flex-row gap-3"
+          } ${
+            timer.isWarningPhase
+              ? "border-status-warning-border bg-status-warning-bg/95 ring-2 ring-status-warning-border"
+              : "border-border bg-surface/95 hover:bg-surface-hover/90"
+          }`}
+          title="Click to pop out teaching timer"
+        >
+          <div className="flex items-center gap-1.5 text-brand pointer-events-auto">
+            <Timer className={`h-4 w-4 ${timer.status === "running" ? "animate-pulse" : ""}`} />
+            {dockEdge === "right" && <ArrowLeftToLine className="h-3 w-3 text-content-muted" />}
+            {dockEdge === "left" && <ArrowRightToLine className="h-3 w-3 text-content-muted" />}
+            {dockEdge === "top" && <ArrowDownToLine className="h-3 w-3 text-content-muted" />}
+            {dockEdge === "bottom" && <ArrowUpToLine className="h-3 w-3 text-content-muted" />}
+          </div>
+          <div className={`pointer-events-auto ${dockEdge === "top" || dockEdge === "bottom" ? "flex items-center gap-2" : "text-center"}`}>
+            <span className="text-[10px] font-semibold text-content-muted block leading-none truncate max-w-[85px]">
+              {timer.activeModule.shortTitle}
+            </span>
+            <span
+              className={`font-mono text-xs font-bold leading-tight block mt-0.5 ${
+                timer.isWarningPhase ? "text-status-warning-text animate-pulse" : "text-content-primary"
+              }`}
+            >
+              {formatTimerClock(timer.secondsRemaining)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Popped Out Floating Minimized Timer Card */}
+      {timer && !timerDocked && (
+        <div
+          style={timerDragPos ? { left: `${timerDragPos.x}px`, top: `${timerDragPos.y}px` } : undefined}
+          data-prepmate-modal="true"
+          className={`${
+            timerDragPos ? "fixed" : "fixed bottom-24 right-8"
+          } z-[110] w-80 rounded-2xl border border-border bg-surface/95 shadow-floating backdrop-blur-md p-4 animate-in fade-in zoom-in-95 duration-150 select-none pointer-events-auto`}
+        >
+          {/* Header Drag Bar */}
+          <div className="flex items-center justify-between pb-3 border-b border-border/80">
+            {/* Dedicated Drag Handle */}
+            <div
+              onPointerDown={handleTimerPointerDown}
+              onPointerMove={handleTimerPointerMove}
+              onPointerUp={handleTimerPointerUp}
+              className="flex items-center gap-1.5 text-content-primary cursor-grab active:cursor-grabbing p-1 -ml-1 select-none"
+              title="Drag near any screen edge to dock and tuck"
+            >
+              <GripVertical className="h-4 w-4 text-content-muted" />
+              <Timer className="h-4 w-4 text-brand" />
+              <span className="font-heading text-xs font-bold uppercase tracking-wider">
+                Timer
+              </span>
+              <span className="text-[11px] font-medium text-content-muted truncate max-w-[100px]">
+                • {timer.activeModule.shortTitle}
+              </span>
+            </div>
+
+            {/* Header Action Buttons (non-draggable, fully responsive) */}
+            <div className="flex items-center gap-1" onPointerDown={(e) => e.stopPropagation()}>
+              {/* Dock selector trigger */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowEdgePicker((p) => !p);
+                  }}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                  title="Choose dock edge"
+                >
+                  {dockEdge === "right" && <ArrowRightToLine className="h-3.5 w-3.5" />}
+                  {dockEdge === "left" && <ArrowLeftToLine className="h-3.5 w-3.5" />}
+                  {dockEdge === "top" && <ArrowUpToLine className="h-3.5 w-3.5" />}
+                  {dockEdge === "bottom" && <ArrowDownToLine className="h-3.5 w-3.5" />}
+                </button>
+
+                {showEdgePicker && (
+                  <div className="absolute right-0 bottom-full mb-1.5 flex flex-col gap-1 rounded-lg border border-border bg-surface p-1 shadow-floating z-30 min-w-[110px]">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dockToEdge("right");
+                      }}
+                      className="flex items-center gap-2 px-2 py-1 text-xs rounded hover:bg-surface-hover text-left cursor-pointer"
+                    >
+                      <ArrowRightToLine className="h-3 w-3" /> Right Wall
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dockToEdge("left");
+                      }}
+                      className="flex items-center gap-2 px-2 py-1 text-xs rounded hover:bg-surface-hover text-left cursor-pointer"
+                    >
+                      <ArrowLeftToLine className="h-3 w-3" /> Left Wall
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dockToEdge("top");
+                      }}
+                      className="flex items-center gap-2 px-2 py-1 text-xs rounded hover:bg-surface-hover text-left cursor-pointer"
+                    >
+                      <ArrowUpToLine className="h-3 w-3" /> Top Wall
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        dockToEdge("bottom");
+                      }}
+                      className="flex items-center gap-2 px-2 py-1 text-xs rounded hover:bg-surface-hover text-left cursor-pointer"
+                    >
+                      <ArrowDownToLine className="h-3 w-3" /> Bottom Wall
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Dock Button */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setTimerDocked(true);
+                }}
+                className="flex h-7 w-7 items-center justify-center rounded-md text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                title="Dock to wall"
+              >
+                <Minimize2 className="h-3.5 w-3.5" />
+              </button>
+
+              {/* Full Settings */}
+              {onOpenTimer && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenTimer();
+                  }}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+                  title="Full timer settings"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Time & Adjustment Row */}
+          <div className="flex items-center justify-between py-3.5 px-2">
+            <button
+              type="button"
+              onClick={() => {
+                const nextMins = Math.max(1, timer.activeModule.minutes - 1);
+                timer.updateModuleMinutes(timer.activeModuleIndex, nextMins);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-hover/80 text-content-primary hover:bg-surface-hover active:scale-95 text-xs font-bold transition-all cursor-pointer"
+              title="Subtract 1 minute"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+
+            <div className="flex flex-col items-center">
+              <span
+                className={`font-mono text-3xl font-extrabold tracking-tight ${
+                  timer.isWarningPhase
+                    ? "text-status-warning-text animate-pulse"
+                    : "text-content-primary"
+                }`}
+              >
+                {formatTimerClock(timer.secondsRemaining)}
+              </span>
+              <span className="text-[10px] font-semibold text-content-muted mt-0.5">
+                {timer.activeModule.title} ({timer.activeModule.minutes}m total)
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                const nextMins = timer.activeModule.minutes + 1;
+                timer.updateModuleMinutes(timer.activeModuleIndex, nextMins);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface-hover/80 text-content-primary hover:bg-surface-hover active:scale-95 text-xs font-bold transition-all cursor-pointer"
+              title="Add 1 minute"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* Bottom Action Controls */}
+          <div className="flex items-center justify-between pt-2 border-t border-border/80">
+            {/* Skip Previous Module */}
+            <button
+              type="button"
+              onClick={timer.skipPrev}
+              disabled={timer.activeModuleIndex === 0}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary hover:text-content-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="Previous Module"
+            >
+              <SkipBack className="h-4 w-4" />
+            </button>
+
+            {/* Play / Pause Primary Action */}
+            <button
+              type="button"
+              onClick={() => {
+                if (timer.status === "running") {
+                  timer.pause();
+                } else if (timer.status === "paused") {
+                  timer.resume();
+                } else {
+                  timer.start();
+                }
+              }}
+              className="flex items-center gap-1.5 px-4 h-9 rounded-xl bg-brand text-content-inverted font-semibold text-xs shadow-md hover:bg-brand-hover active:scale-95 transition-all cursor-pointer"
+            >
+              {timer.status === "running" ? (
+                <>
+                  <Pause className="h-3.5 w-3.5" />
+                  <span>Pause</span>
+                </>
+              ) : (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>Start</span>
+                </>
+              )}
+            </button>
+
+            {/* Skip Next Module */}
+            <button
+              type="button"
+              onClick={timer.skipNext}
+              disabled={timer.activeModuleIndex === timer.modules.length - 1}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-content-secondary hover:text-content-primary hover:bg-surface-hover disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="Next Module"
+            >
+              <SkipForward className="h-4 w-4" />
+            </button>
+
+            {/* Reset */}
+            <button
+              type="button"
+              onClick={timer.reset}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+              title="Reset timer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+
+            {/* Audio Mute Toggle */}
+            <button
+              type="button"
+              onClick={timer.toggleSound}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-content-muted hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+              title={timer.soundEnabled ? "Mute beeps" : "Unmute beeps"}
+            >
+              {timer.soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-status-warning-text" />
+              )}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 }
+
 
