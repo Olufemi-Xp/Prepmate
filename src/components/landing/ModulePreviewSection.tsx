@@ -1,10 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { BookOpen, FileText, Activity, Home, ArrowRight, Check } from "lucide-react";
+import { BookOpen, FileText, Activity, Home, Check } from "lucide-react";
 
 export function ModulePreviewSection() {
   const [activeTab, setActiveTab] = useState("note");
@@ -30,19 +28,12 @@ export function ModulePreviewSection() {
           <div className="border-b border-border bg-canvas/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="text-xs text-content-secondary font-medium">
-                Sample lesson plan / Primary 3 – 6
+                Sample lesson plan / Primary 4–6
               </div>
               <h3 className="text-base sm:text-lg font-heading font-semibold text-content-primary mt-1">
                 Fractions: addition and subtraction with like denominators
               </h3>
             </div>
-
-            <Link href="/signup">
-              <Button size="sm" variant="primary" className="font-medium">
-                Create a plan
-                <ArrowRight className="h-3.5 w-3.5 ml-1" />
-              </Button>
-            </Link>
           </div>
 
           {/* Module Tabs */}

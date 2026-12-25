@@ -50,7 +50,7 @@ export function HeroSection() {
               <div className="flex items-center gap-2 text-xs text-content-secondary">
                 <span className="font-semibold text-content-primary">Sample output</span>
                 <span>/</span>
-                <span>Primary 3 – 6 Science: The water cycle</span>
+                <span>Primary 4–6 Science: The water cycle</span>
               </div>
               <Badge variant="success">4 modules ready</Badge>
             </div>
@@ -71,7 +71,7 @@ export function HeroSection() {
                     textbook_water_cycle_p4.jpg
                   </p>
                   <p className="text-[11px] text-content-muted">
-                    Photo OCR, Grade: Primary 3 – 6
+                    Photo OCR, Grade: Primary 4–6
                   </p>
                 </div>
                 <div className="text-xs text-content-secondary space-y-1">

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import type { LessonPlanRow } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { VisualIllustration } from "./VisualIllustration";
 import {
   X,
   ChevronLeft,
@@ -250,68 +251,91 @@ export function LivePresentationModal({
   const StepIcon = activeStep.icon;
 
   const renderPresentationText = (raw: string) => {
-    const lines = raw.split("\n");
-    return lines.map((line, idx) => {
-      const trimmed = line.trim();
+    const svgFenceRegex = /(?:```(?:svg|xml|html)?\s*)?(<svg[\s\S]*?<\/svg>)(?:\s*```)?/gi;
+    const blocks: Array<{ type: "text"; content: string } | { type: "svg"; content: string }> = [];
+    let lastIndex = 0;
+    let svgMatch: RegExpExecArray | null;
 
-      if (!trimmed) {
-        return <div key={idx} className="h-4" />;
+    while ((svgMatch = svgFenceRegex.exec(raw)) !== null) {
+      if (svgMatch.index > lastIndex) {
+        blocks.push({ type: "text", content: raw.slice(lastIndex, svgMatch.index) });
+      }
+      blocks.push({ type: "svg", content: svgMatch[1] });
+      lastIndex = svgMatch.index + svgMatch[0].length;
+    }
+    if (lastIndex < raw.length) {
+      blocks.push({ type: "text", content: raw.slice(lastIndex) });
+    }
+
+    return blocks.map((block, bIdx) => {
+      if (block.type === "svg") {
+        return <VisualIllustration key={`pres-svg-${bIdx}`} svgCode={block.content} caption="Lesson Visual Diagram" />;
       }
 
-      if (trimmed.startsWith("### ")) {
-        return (
-          <h3
-            key={idx}
-            className="text-xl sm:text-2xl font-heading font-bold text-content-primary mt-6 mb-3"
-          >
-            {trimmed.replace(/^###\s+/, "")}
-          </h3>
-        );
-      }
+      const lines = block.content.split("\n");
+      return lines.map((line, idx) => {
+        const key = `${bIdx}-${idx}`;
+        const trimmed = line.trim();
 
-      if (trimmed.startsWith("## ")) {
-        return (
-          <h2
-            key={idx}
-            className="text-2xl sm:text-3xl font-heading font-bold text-content-primary mt-8 mb-4 border-b border-border/80 pb-2"
-          >
-            {trimmed.replace(/^##\s+/, "")}
-          </h2>
-        );
-      }
+        if (!trimmed) {
+          return <div key={key} className="h-4" />;
+        }
 
-      if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")) {
-        const text = trimmed.replace(/^[-*•]\s+/, "");
-        return (
-          <li key={idx} className="flex items-start gap-3 ml-4 my-2.5 text-lg sm:text-xl text-content-secondary leading-relaxed">
-            <span className="text-brand font-bold text-xl select-none">•</span>
-            <span>{text}</span>
-          </li>
-        );
-      }
-
-      if (/^\d+\.\s+/.test(trimmed)) {
-        const match = trimmed.match(/^(\d+\.)\s+(.*)$/);
-        if (match) {
+        if (trimmed.startsWith("### ")) {
           return (
-            <div key={idx} className="flex items-start gap-3 ml-4 my-2.5 text-lg sm:text-xl text-content-secondary leading-relaxed">
-              <span className="font-mono font-bold text-content-primary text-lg select-none">
-                {match[1]}
-              </span>
-              <span>{match[2]}</span>
-            </div>
+            <h3
+              key={key}
+              className="text-xl sm:text-2xl font-heading font-bold text-content-primary mt-6 mb-3"
+            >
+              {trimmed.replace(/^###\s+/, "")}
+            </h3>
           );
         }
-      }
 
-      return (
-        <p
-          key={idx}
-          className="text-lg sm:text-xl text-content-secondary leading-relaxed my-3"
-        >
-          {line}
-        </p>
-      );
+        if (trimmed.startsWith("## ")) {
+          return (
+            <h2
+              key={key}
+              className="text-2xl sm:text-3xl font-heading font-bold text-content-primary mt-8 mb-4 border-b border-border/80 pb-2"
+            >
+              {trimmed.replace(/^##\s+/, "")}
+            </h2>
+          );
+        }
+
+        if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")) {
+          const text = trimmed.replace(/^[-*•]\s+/, "");
+          return (
+            <li key={key} className="flex items-start gap-3 ml-4 my-2.5 text-lg sm:text-xl text-content-secondary leading-relaxed">
+              <span className="text-brand font-bold text-xl select-none">•</span>
+              <span>{text}</span>
+            </li>
+          );
+        }
+
+        if (/^\d+\.\s+/.test(trimmed)) {
+          const match = trimmed.match(/^(\d+\.)\s+(.*)$/);
+          if (match) {
+            return (
+              <div key={key} className="flex items-start gap-3 ml-4 my-2.5 text-lg sm:text-xl text-content-secondary leading-relaxed">
+                <span className="font-mono font-bold text-content-primary text-lg select-none">
+                  {match[1]}
+                </span>
+                <span>{match[2]}</span>
+              </div>
+            );
+          }
+        }
+
+        return (
+          <p
+            key={key}
+            className="text-lg sm:text-xl text-content-secondary leading-relaxed my-3"
+          >
+            {line}
+          </p>
+        );
+      });
     });
   };
 

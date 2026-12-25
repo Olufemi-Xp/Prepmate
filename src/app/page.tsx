@@ -37,23 +37,14 @@ export default function LandingPage() {
             <p className="text-base sm:text-lg text-content-secondary max-w-xl mx-auto leading-relaxed">
               Upload your curriculum materials or type your topic notes to generate all four modules.
             </p>
-            <div className="pt-3 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link href="/signup">
+            <div className="pt-3 flex items-center justify-center">
+              <Link href="/login">
                 <Button
                   size="lg"
                   className="font-semibold px-7 h-11"
                 >
-                  Create account
+                  Get started
                   <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
-              </Link>
-              <Link href="/login">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="h-11"
-                >
-                  Sign in
                 </Button>
               </Link>
             </div>

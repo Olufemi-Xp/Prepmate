@@ -4,8 +4,19 @@ import React, { useEffect, useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
-const LOADING_STATUSES = [
-  "Running OCR extraction on curriculum source...",
+import type { InputType } from "@/types";
+
+const IMAGE_LOADING_STATUSES = [
+  "Uploading and optimizing camera image...",
+  "Running vision OCR & reading printed or handwritten text...",
+  "Analyzing diagrams, charts, and page visuals...",
+  "Synthesizing extracted page content with your teacher notes...",
+  "Calibrating vocabulary and exercises to selected grade tier...",
+  "Formatting lesson notes, summary, exercises, and assignment...",
+];
+
+const DEFAULT_LOADING_STATUSES = [
+  "Analyzing curriculum source and teacher instructions...",
   "Calibrating vocabulary and exercises to selected grade tier...",
   "Formatting lesson notes and learning objectives...",
   "Summarizing core concepts...",
@@ -13,16 +24,31 @@ const LOADING_STATUSES = [
   "Finalizing modules...",
 ];
 
-export function GenerationLoadingState() {
+interface GenerationLoadingStateProps {
+  inputType?: InputType;
+  hasNotes?: boolean;
+}
+
+export function GenerationLoadingState({
+  inputType = "text",
+  hasNotes = false,
+}: GenerationLoadingStateProps) {
   const [statusIndex, setStatusIndex] = useState(0);
+  const statuses =
+    inputType === "image"
+      ? hasNotes
+        ? IMAGE_LOADING_STATUSES
+        : IMAGE_LOADING_STATUSES.filter((s) => !s.includes("teacher notes"))
+      : DEFAULT_LOADING_STATUSES;
 
   useEffect(() => {
+    setStatusIndex(0);
     const interval = setInterval(() => {
-      setStatusIndex((prev) => (prev + 1) % LOADING_STATUSES.length);
+      setStatusIndex((prev) => (prev + 1) % statuses.length);
     }, 2200);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [statuses.length]);
 
   return (
     <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-6 shadow-floating animate-in fade-in duration-200">
@@ -37,7 +63,7 @@ export function GenerationLoadingState() {
               Generating lesson modules
             </h3>
             <p className="text-xs text-brand font-medium animate-pulse">
-              {LOADING_STATUSES[statusIndex]}
+              {statuses[statusIndex % statuses.length]}
             </p>
           </div>
         </div>

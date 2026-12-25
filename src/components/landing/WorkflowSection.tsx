@@ -32,22 +32,22 @@ const steps = [
 
 const tiers = [
   {
-    tier: "Primary 1 – 3",
+    tier: "Primary 1–3",
     audience: "Early elementary (ages 6 to 9)",
     focus: "Short sentences, foundational vocabulary, and concrete hands-on activities.",
   },
   {
-    tier: "Primary 3 – 6",
-    audience: "Upper elementary (ages 8 to 12)",
+    tier: "Primary 4–6",
+    audience: "Upper elementary (ages 9 to 12)",
     focus: "Step-by-step reasoning, real-world examples, and structured comprehension questions.",
   },
   {
-    tier: "Junior Secondary 1 – 3",
+    tier: "Junior Secondary 1–3 (JSS 1–3)",
     audience: "Junior secondary (ages 12 to 15)",
     focus: "Conceptual depth, systematic formulas, and analytical inquiry exercises.",
   },
   {
-    tier: "Senior Secondary 1 – 3",
+    tier: "Senior Secondary 1–3 (SSS 1–3)",
     audience: "Senior secondary (ages 15 to 18)",
     focus: "Curriculum proofs, exam-style essay questions, and multi-step problem solving.",
   },

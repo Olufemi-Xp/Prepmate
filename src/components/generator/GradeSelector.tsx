@@ -17,31 +17,31 @@ interface GradeOption {
 const GRADE_OPTIONS: GradeOption[] = [
   {
     value: "primary_1_3",
-    label: "Primary 1 to 3",
-    subLabel: "Early elementary, ages 6 to 9",
-    description: "Short sentences, foundational vocabulary, visual analogies, and concrete classroom activities.",
-    badge: "Primary 1 to 3",
+    label: "Primary 1–3",
+    subLabel: "Early Elementary · Ages 6–9",
+    description: "Short sentences, foundational vocabulary, and concrete hands-on activities.",
+    badge: "P1–3",
   },
   {
     value: "primary_4_6",
-    label: "Primary 4 to 6",
-    subLabel: "Upper elementary, ages 9 to 12",
-    description: "Step-by-step reasoning, real-world examples, structured summaries, and group exercises.",
-    badge: "Primary 4 to 6",
+    label: "Primary 4–6",
+    subLabel: "Upper Elementary · Ages 9–12",
+    description: "Step-by-step reasoning, real-world examples, and group exercises.",
+    badge: "P4–6",
   },
   {
     value: "secondary_1_3",
-    label: "Secondary 1 to 3",
-    subLabel: "Junior secondary, ages 12 to 15",
-    description: "Systematic formulas, analytical thinking, formal terminology, and comprehension questions.",
-    badge: "Secondary 1 to 3",
+    label: "Junior Secondary 1–3",
+    subLabel: "JSS 1–3 · Ages 12–15",
+    description: "Systematic formulas, analytical thinking, and formal terminology.",
+    badge: "JSS 1–3",
   },
   {
     value: "secondary_4_6",
-    label: "Secondary 4 to 6",
-    subLabel: "Senior secondary, ages 15 to 18",
-    description: "Academic prose, multi-step problem solving, and curriculum exam preparation.",
-    badge: "Secondary 4 to 6",
+    label: "Senior Secondary 1–3",
+    subLabel: "SSS 1–3 · Ages 15–18",
+    description: "Academic prose, multi-step problem solving, and exam preparation.",
+    badge: "SSS 1–3",
   },
 ];
 
@@ -60,9 +60,9 @@ export const GradeSelector = React.memo(function GradeSelector({
 }: GradeSelectorProps) {
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-xs font-heading font-semibold text-content-primary">
-          <GraduationCap className="h-4 w-4 text-brand" />
+          <GraduationCap className="h-4 w-4 text-brand shrink-0" />
           <span>Target grade level</span>
           <span className="text-status-danger-text">*</span>
         </label>
@@ -85,21 +85,21 @@ export const GradeSelector = React.memo(function GradeSelector({
               type="button"
               onClick={() => onChange(option.value)}
               className={cn(
-                "relative flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 select-none",
+                "relative flex min-w-0 flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 select-none",
                 isSelected
                   ? "border-brand bg-brand/5 shadow-sm ring-1 ring-brand"
                   : "border-border bg-surface hover:border-brand/40 hover:bg-surface-hover/60"
               )}
             >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-1">
-                  <h4 className="text-sm font-heading font-bold text-content-primary">
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-sm font-heading font-bold text-content-primary leading-snug">
                     {option.label}
                   </h4>
                   {isSelected ? (
-                    <CheckCircle2 className="h-4 w-4 text-brand shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                   ) : (
-                    <Badge variant="neutral" className="text-[9px] h-4 px-1 py-0">
+                    <Badge variant="neutral" className="text-[10px] h-5 px-1.5 py-0 shrink-0 whitespace-nowrap">
                       {option.badge}
                     </Badge>
                   )}
@@ -107,7 +107,7 @@ export const GradeSelector = React.memo(function GradeSelector({
                 <p className="text-[11px] font-medium text-brand">
                   {option.subLabel}
                 </p>
-                <p className="text-[11px] text-content-secondary leading-snug line-clamp-3">
+                <p className="text-xs text-content-secondary leading-relaxed">
                   {option.description}
                 </p>
               </div>

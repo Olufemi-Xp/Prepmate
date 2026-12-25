@@ -29,10 +29,10 @@ interface ModuleTabsProps {
 }
 
 const GRADE_LABELS: Record<string, string> = {
-  primary_1_3: "Primary 1 – 3",
-  primary_4_6: "Primary 3 – 6",
-  secondary_1_3: "Junior Secondary 1 – 3",
-  secondary_4_6: "Senior Secondary 1 – 3",
+  primary_1_3: "Primary 1–3",
+  primary_4_6: "Primary 4–6",
+  secondary_1_3: "Junior Secondary 1–3 (JSS 1–3)",
+  secondary_4_6: "Senior Secondary 1–3 (SSS 1–3)",
 };
 
 const TAB_ORDER = ["all", "note", "summary", "exercise", "assignment"];
@@ -142,7 +142,7 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             </span>
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-heading font-bold text-content-primary truncate">
+          <h2 className="text-xl sm:text-2xl font-heading font-bold text-content-primary break-words">
             {currentPlan.title}
           </h2>
         </div>

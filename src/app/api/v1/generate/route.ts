@@ -126,9 +126,38 @@ export async function POST(req: NextRequest) {
 
     if (hasFile && file) {
       fileName = file.name;
-      fileMimeType = file.type || "application/octet-stream";
+      fileMimeType = (file.type || "application/octet-stream").toLowerCase().trim();
       const arrayBuffer = await file.arrayBuffer();
       fileBytes = Buffer.from(arrayBuffer);
+
+      if (fileBytes.length === 0) {
+        return NextResponse.json(
+          {
+            status: "error",
+            data: null,
+            error: "The uploaded file is empty (0 bytes). Please retake the photo or select another file.",
+          },
+          { status: 422 }
+        );
+      }
+
+      if (
+        fileMimeType === "application/octet-stream" ||
+        fileMimeType === "" ||
+        (!fileMimeType.startsWith("image/") && fileMimeType !== "application/pdf")
+      ) {
+        const lowerName = (fileName || "").toLowerCase();
+        if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg") || (fileBytes[0] === 0xff && fileBytes[1] === 0xd8)) {
+          fileMimeType = "image/jpeg";
+        } else if (lowerName.endsWith(".png") || fileBytes.subarray(0, 4).toString("hex") === "89504e47") {
+          fileMimeType = "image/png";
+        } else if (lowerName.endsWith(".webp") || (fileBytes.subarray(0, 4).toString("ascii") === "RIFF" && fileBytes.subarray(8, 12).toString("ascii") === "WEBP")) {
+          fileMimeType = "image/webp";
+        } else if (lowerName.endsWith(".pdf") || fileBytes.subarray(0, 4).toString("ascii") === "%PDF") {
+          fileMimeType = "application/pdf";
+        }
+      }
+
       inputMetadata = {
         filename: fileName,
         mime_type: fileMimeType,
@@ -140,29 +169,41 @@ export async function POST(req: NextRequest) {
       PEDAGOGICAL_GUIDELINES[gradeLevel] || PEDAGOGICAL_GUIDELINES.primary_4_6;
 
     const systemPrompt = `You are PrepMate, a master curriculum architect and expert pedagogical assistant for primary and secondary educators.
-Your task is to analyze curriculum input and generate a complete, classroom-ready 4-module lesson plan.
+Your task is to analyze curriculum input (which may be a photographed textbook/handwritten page, a PDF excerpt, teacher text notes, or BOTH an image and teacher notes together) and generate a complete, classroom-ready 4-module lesson plan.
+
+WHEN AN IMAGE / CAMERA PHOTOGRAPH IS PROVIDED:
+1. TEXT RECOGNITION (OCR): Carefully read, transcribe, and extract ALL printed and handwritten text visible on the page (headings, paragraphs, formulas, labels, captions, and questions).
+2. VISUAL & DIAGRAM ANALYSIS: Identify, describe, and interpret any diagrams, charts, graphs, tables, illustrations, or labeled figures on the page, and incorporate their meaning into the lesson explanation and activities.
+3. COMPLEMENTARY SYNTHESIS WITH TEXT NOTES: When BOTH an image AND teacher text-bar instructions/notes are provided, synthesize both sources together: ground the topic and facts in the photographed page while using the teacher's text notes to guide focus, tone, and requirements. Never ignore either input.
+
+VISUAL ILLUSTRATIONS & DIAGRAMS:
+When a visual diagram, cycle, chart, food chain, geometric figure, timeline, or labeled illustration improves student comprehension for the topic, include ONE clean, self-contained inline SVG inside "lesson_note" wrapped in a fenced \`\`\`svg code block (<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg">...</svg>).
+- Scale visual complexity to the target grade level (simple 3-5 label shapes for primary_1_3, step-by-step labeled flow for primary_4_6, structured scientific/math diagram for secondary_1_3, detailed schematic/annotated diagram for secondary_4_6).
+- Use high-contrast colors on a light background (#ffffff or #f8fafc), readable sans-serif labels, and NO <script> tags or external URLs.
 
 You MUST respond strictly with a valid JSON object with EXACTLY these five keys:
 1. "title": A concise, engaging topic title for the lesson (string).
-2. "lesson_note": The complete, structured teaching note in clean Markdown (including learning objectives, concept explanation, worked examples, and teaching tips).
+2. "lesson_note": The complete, structured teaching note in clean Markdown (including learning objectives, concept explanation grounded in the source text/visuals, worked examples, and teaching tips).
 3. "summary": Concise, high-retention takeaway points for student notes and whiteboard handouts.
 4. "class_exercise": Interactive, engaging in-class activities, pair challenges, or comprehension questions with clear teacher guidelines.
 5. "assignment": Differentiated take-home homework problem sets.
 
 ${guidelines}
 
-CRITICAL: Return ONLY raw, parseable JSON. Do NOT include markdown code fences around the JSON output.`;
+CRITICAL: Every value MUST be a single JSON string containing Markdown (use \\n for line breaks). Never use nested arrays or objects as values.
+Return ONLY raw, parseable JSON. Do NOT include markdown code fences around the JSON output.`;
 
-    const contextPrompt = `Target Grade Tier: ${gradeLevel}\nTeacher Instructions & Topic Context: ${
-      customContext ||
-      `Extract topic and key concepts from attached curriculum material (${fileName || "document"}).`
-    }`;
+    const hasImage = Boolean(fileBytes && fileMimeType && fileMimeType.startsWith("image/"));
+    let userContent: unknown;
 
-    let userContent: unknown = contextPrompt;
-    if (fileBytes && fileMimeType && fileMimeType.startsWith("image/")) {
+    if (hasImage && fileBytes && fileMimeType) {
       const base64Image = fileBytes.toString("base64");
+      const textPrompt = customContext
+        ? `Target Grade Tier: ${gradeLevel}\nAttached Camera/Page Image: ${fileName || "captured_page.jpg"}\nTeacher's Text Bar Instructions & Notes: ${customContext}\n\nINSTRUCTIONS:\n1. Perform full OCR on all printed/handwritten text in the attached image AND analyze all diagrams, charts, or illustrations.\n2. Synthesize the extracted page content WITH the teacher's text bar instructions/notes above as complementary context.\n3. Use the teacher's notes to guide focus, tone, activities, and specific requirements.`
+        : `Target Grade Tier: ${gradeLevel}\nAttached Camera/Page Image: ${fileName || "captured_page.jpg"}\n\nINSTRUCTIONS:\n1. Perform full OCR on all printed/handwritten text in the attached image AND analyze all diagrams, charts, or illustrations.\n2. Build the complete 4-module lesson plan directly from the content and visuals extracted from this page.`;
+
       userContent = [
-        { type: "text", text: contextPrompt },
+        { type: "text", text: textPrompt },
         {
           type: "image_url",
           image_url: {
@@ -171,19 +212,40 @@ CRITICAL: Return ONLY raw, parseable JSON. Do NOT include markdown code fences a
           },
         },
       ];
+    } else {
+      userContent = `Target Grade Tier: ${gradeLevel}\nTeacher Instructions & Topic Context: ${
+        customContext ||
+        `Extract topic and key concepts from attached curriculum material (${fileName || "document"}).`
+      }`;
     }
 
     const apiKey =
       process.env.OPENROUTER_API_KEY ||
       process.env.NEXT_PUBLIC_OPENROUTER_API_KEY ||
       "";
-    const model =
+    const textModel =
       process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct";
+    const visionModel =
+      process.env.OPENROUTER_VISION_MODEL || "google/gemini-2.5-flash-lite";
 
     let modules = null;
 
+    const toMarkdown = (val: unknown): string => {
+      if (val == null) return "";
+      if (typeof val === "string") return val.trim();
+      if (Array.isArray(val)) return val.map((item) => `- ${toMarkdown(item)}`).join("\n");
+      if (typeof val === "object") {
+        return Object.entries(val as Record<string, unknown>)
+          .map(([k, v]) => `**${k.replace(/_/g, " ")}:** ${toMarkdown(v)}`)
+          .join("\n\n");
+      }
+      return String(val);
+    };
+
     if (apiKey && !apiKey.includes("placeholder")) {
-      const modelsToTry = [model, "openrouter/free"];
+      const modelsToTry = hasImage
+        ? Array.from(new Set([visionModel, "openai/gpt-4o-mini", "qwen/qwen2.5-vl-72b-instruct"]))
+        : [textModel, "openrouter/free"];
       for (const candidateModel of modelsToTry) {
         try {
           const response = await fetch(
@@ -204,7 +266,7 @@ CRITICAL: Return ONLY raw, parseable JSON. Do NOT include markdown code fences a
                 ],
                 response_format: { type: "json_object" },
                 temperature: 0.3,
-                max_tokens: 2500,
+                max_tokens: 4096,
               }),
             }
           );
@@ -225,15 +287,20 @@ CRITICAL: Return ONLY raw, parseable JSON. Do NOT include markdown code fences a
                 .join("\n")
                 .trim();
             }
+            const startIdx = rawContent.indexOf("{");
+            const endIdx = rawContent.lastIndexOf("}");
+            if (startIdx !== -1 && endIdx !== -1) {
+              rawContent = rawContent.slice(startIdx, endIdx + 1);
+            }
 
             const parsed = JSON.parse(rawContent);
             if (parsed && parsed.lesson_note) {
               modules = {
-                title: parsed.title || "Untitled Lesson Plan",
-                lesson_note: parsed.lesson_note,
-                summary: parsed.summary || "",
-                class_exercise: parsed.class_exercise || "",
-                assignment: parsed.assignment || "",
+                title: toMarkdown(parsed.title) || "Untitled Lesson Plan",
+                lesson_note: toMarkdown(parsed.lesson_note),
+                summary: toMarkdown(parsed.summary),
+                class_exercise: toMarkdown(parsed.class_exercise),
+                assignment: toMarkdown(parsed.assignment),
               };
               break;
             }
@@ -245,6 +312,18 @@ CRITICAL: Return ONLY raw, parseable JSON. Do NOT include markdown code fences a
           );
         }
       }
+    }
+
+    if (!modules && hasImage) {
+      return NextResponse.json(
+        {
+          status: "error",
+          data: null,
+          error:
+            "Could not analyze the uploaded image. Please ensure the photo is clear, well-lit, and contains readable text or diagrams, then try again.",
+        },
+        { status: 502 }
+      );
     }
 
     if (!modules) {

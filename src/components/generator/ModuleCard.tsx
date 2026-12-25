@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Copy, Check, Edit3, Save, X, LucideIcon } from "lucide-react";
+import { Copy, Check, Edit3, Save, X, LucideIcon, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
+import { VisualIllustration } from "./VisualIllustration";
 import { cn } from "@/lib/utils";
 
 interface ModuleCardProps {
@@ -69,76 +70,105 @@ export function ModuleCard({
     setIsEditing(false);
   };
 
-  // Render markdown text lines into readable typography
+  // Render markdown text lines and visual SVG blocks into readable typography
   const renderFormattedContent = (raw: string) => {
     const safeRaw = typeof raw === "string" ? raw : "";
-    const lines = safeRaw.split("\n");
-    return lines.map((line, idx) => {
-      const trimmed = line.trim();
+    const blocks: Array<{ type: "text"; content: string } | { type: "svg"; content: string; caption?: string }> = [];
+    const svgFenceRegex = /(?:```(?:svg|xml|html)?\s*)?(<svg[\s\S]*?<\/svg>)(?:\s*```)?/gi;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
 
-      if (!trimmed) {
-        return <div key={idx} className="h-2" />;
+    while ((match = svgFenceRegex.exec(safeRaw)) !== null) {
+      if (match.index > lastIndex) {
+        blocks.push({ type: "text", content: safeRaw.slice(lastIndex, match.index) });
+      }
+      blocks.push({ type: "svg", content: match[1], caption: `${title} Visual Aid` });
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < safeRaw.length) {
+      blocks.push({ type: "text", content: safeRaw.slice(lastIndex) });
+    }
+
+    return blocks.map((block, bIdx) => {
+      if (block.type === "svg") {
+        return <VisualIllustration key={`svg-${bIdx}`} svgCode={block.content} caption={block.caption} />;
       }
 
-      // H3 heading
-      if (trimmed.startsWith("### ")) {
-        return (
-          <h4
-            key={idx}
-            className="text-sm font-heading font-bold text-content-primary mt-3 mb-1"
-          >
-            {trimmed.replace(/^###\s+/, "")}
-          </h4>
-        );
-      }
+      const lines = block.content.split("\n");
+      return lines.map((line, idx) => {
+        const key = `${bIdx}-${idx}`;
+        const trimmed = line.trim();
 
-      // H2 heading
-      if (trimmed.startsWith("## ")) {
-        return (
-          <h3
-            key={idx}
-            className="text-base font-heading font-bold text-content-primary mt-4 mb-1 border-b border-border/60 pb-1"
-          >
-            {trimmed.replace(/^##\s+/, "")}
-          </h3>
-        );
-      }
+        if (!trimmed) {
+          return <div key={key} className="h-2" />;
+        }
 
-      // Bullet points
-      if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")) {
-        const text = trimmed.replace(/^[-*•]\s+/, "");
-        return (
-          <li key={idx} className="flex items-start gap-2 ml-2 my-1 text-xs sm:text-sm text-content-secondary leading-relaxed">
-            <span className="text-brand font-bold select-none shrink-0">•</span>
-            <span>{renderInlineBold(text)}</span>
-          </li>
-        );
-      }
+        // Standard Markdown image ![alt](url)
+        const imgMatch = trimmed.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/);
+        if (imgMatch) {
+          return <SafeMarkdownImage key={key} alt={imgMatch[1]} src={imgMatch[2]} />;
+        }
 
-      // Numbered lists (e.g. "1. ", "2. ")
-      if (/^\d+\.\s+/.test(trimmed)) {
-        const match = trimmed.match(/^(\d+\.)\s+(.*)$/);
-        if (match) {
+        // H3 heading
+        if (trimmed.startsWith("### ")) {
           return (
-            <div key={idx} className="flex items-start gap-2 ml-2 my-1 text-xs sm:text-sm text-content-secondary leading-relaxed">
-              <span className="font-mono font-semibold text-content-primary text-xs shrink-0 select-none">
-                {match[1]}
-              </span>
-              <span>{renderInlineBold(match[2])}</span>
-            </div>
+            <h4
+              key={key}
+              className="text-sm font-heading font-bold text-content-primary mt-3 mb-1"
+            >
+              {trimmed.replace(/^###\s+/, "")}
+            </h4>
           );
         }
-      }
 
-      // Default paragraph
-      return (
-        <p
-          key={idx}
-          className="text-xs sm:text-sm text-content-secondary leading-relaxed my-1.5"
-        >
-          {renderInlineBold(line)}
-        </p>
-      );
+        // H2 heading
+        if (trimmed.startsWith("## ")) {
+          return (
+            <h3
+              key={key}
+              className="text-base font-heading font-bold text-content-primary mt-4 mb-1 border-b border-border/60 pb-1"
+            >
+              {trimmed.replace(/^##\s+/, "")}
+            </h3>
+          );
+        }
+
+        // Bullet points
+        if (trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("• ")) {
+          const text = trimmed.replace(/^[-*•]\s+/, "");
+          return (
+            <li key={key} className="flex items-start gap-2 ml-2 my-1 text-xs sm:text-sm text-content-secondary leading-relaxed">
+              <span className="text-brand font-bold select-none shrink-0">•</span>
+              <span className="min-w-0 break-words">{renderInlineBold(text)}</span>
+            </li>
+          );
+        }
+
+        // Numbered lists (e.g. "1. ", "2. ")
+        if (/^\d+\.\s+/.test(trimmed)) {
+          const numMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
+          if (numMatch) {
+            return (
+              <div key={key} className="flex items-start gap-2 ml-2 my-1 text-xs sm:text-sm text-content-secondary leading-relaxed">
+                <span className="font-mono font-semibold text-content-primary text-xs shrink-0 select-none">
+                  {numMatch[1]}
+                </span>
+                <span className="min-w-0 break-words">{renderInlineBold(numMatch[2])}</span>
+              </div>
+            );
+          }
+        }
+
+        // Default paragraph
+        return (
+          <p
+            key={key}
+            className="text-xs sm:text-sm text-content-secondary leading-relaxed my-1.5 break-words"
+          >
+            {renderInlineBold(line)}
+          </p>
+        );
+      });
     });
   };
 
@@ -264,12 +294,49 @@ export function ModuleCard({
             </p>
           </div>
         ) : (
-          <div className="prose-readable text-content-secondary max-h-[400px] overflow-y-auto pr-1">
+          <div className="prose-readable text-content-secondary max-h-[520px] overflow-y-auto pr-1">
             {renderFormattedContent(editedText)}
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function SafeMarkdownImage({ src, alt }: { src: string; alt: string }) {
+  const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
+
+  if (status === "error") {
+    return (
+      <div className="my-3 flex items-center gap-2.5 rounded-lg border border-border bg-canvas p-3 text-xs text-content-muted">
+        <ImageOff className="h-4 w-4 shrink-0" />
+        <span>{alt ? `Visual unavailable: ${alt}` : "Visual illustration failed to load."}</span>
+      </div>
+    );
+  }
+
+  return (
+    <figure className="my-3 overflow-hidden rounded-lg border border-border bg-canvas">
+      {status === "loading" && (
+        <div className="h-40 w-full animate-pulse bg-surface-hover" />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt || "Lesson illustration"}
+        onLoad={() => setStatus("loaded")}
+        onError={() => setStatus("error")}
+        className={cn(
+          "w-full max-h-[320px] object-contain",
+          status === "loading" && "hidden"
+        )}
+      />
+      {alt && status === "loaded" && (
+        <figcaption className="border-t border-border px-3 py-1.5 text-[11px] text-content-muted">
+          {alt}
+        </figcaption>
+      )}
+    </figure>
   );
 }
 

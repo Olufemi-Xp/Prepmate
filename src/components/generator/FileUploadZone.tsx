@@ -2,10 +2,11 @@
 
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import Image from "next/image";
-import { Camera, FileText, UploadCloud, X, AlertCircle } from "lucide-react";
+import { Camera, FileText, UploadCloud, X, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CameraTipModal } from "./CameraTipModal";
+import { CameraCaptureModal } from "./CameraCaptureModal";
 import { cn } from "@/lib/utils";
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
@@ -32,7 +33,9 @@ export const FileUploadZone = React.memo(function FileUploadZone({
 }: FileUploadZoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isValidatingImage, setIsValidatingImage] = useState(false);
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraCaptureOpen, setCameraCaptureOpen] = useState(false);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -42,7 +45,11 @@ export const FileUploadZone = React.memo(function FileUploadZone({
   useEffect(() => {
     let cleanup: (() => void) | undefined;
     try {
-      if (selectedFile && ACCEPTED_IMAGE_TYPES.includes(selectedFile.type)) {
+      const isImg =
+        selectedFile &&
+        (ACCEPTED_IMAGE_TYPES.includes(selectedFile.type) ||
+          /\.(jpe?g|png|webp)$/i.test(selectedFile.name || ""));
+      if (selectedFile && isImg) {
         const url = URL.createObjectURL(selectedFile);
         setImagePreviewUrl(url);
         cleanup = () => {
@@ -62,8 +69,19 @@ export const FileUploadZone = React.memo(function FileUploadZone({
     (file: File) => {
       setErrorMessage(null);
 
-      const isImage = ACCEPTED_IMAGE_TYPES.includes(file.type);
-      const isPdf = ACCEPTED_PDF_TYPES.includes(file.type);
+      if (file.size === 0) {
+        setErrorMessage(
+          "This file appears to be empty (0 bytes). Please retake the photo or select another file."
+        );
+        return;
+      }
+
+      const lowerName = (file.name || "").toLowerCase();
+      const isImage =
+        ACCEPTED_IMAGE_TYPES.includes(file.type) ||
+        /\.(jpe?g|png|webp)$/i.test(lowerName);
+      const isPdf =
+        ACCEPTED_PDF_TYPES.includes(file.type) || lowerName.endsWith(".pdf");
 
       if (!isImage && !isPdf) {
         setErrorMessage(
@@ -79,6 +97,32 @@ export const FileUploadZone = React.memo(function FileUploadZone({
 
       if (isPdf && file.size > MAX_PDF_SIZE_BYTES) {
         setErrorMessage("PDF document exceeds the maximum allowed size of 15MB.");
+        return;
+      }
+
+      if (isImage && typeof window !== "undefined") {
+        setIsValidatingImage(true);
+        const checkUrl = URL.createObjectURL(file);
+        const img = new window.Image();
+        img.onload = () => {
+          URL.revokeObjectURL(checkUrl);
+          setIsValidatingImage(false);
+          if (img.naturalWidth < 100 || img.naturalHeight < 100) {
+            setErrorMessage(
+              "Image resolution is too low to read text or diagrams clearly. Please capture a closer, sharper photo."
+            );
+            return;
+          }
+          onFileSelect(file);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(checkUrl);
+          setIsValidatingImage(false);
+          setErrorMessage(
+            "Could not read this image file. It may be corrupted or in an unsupported format."
+          );
+        };
+        img.src = checkUrl;
         return;
       }
 
@@ -138,14 +182,14 @@ export const FileUploadZone = React.memo(function FileUploadZone({
       isDismissed = false;
     }
     if (isDismissed) {
-      triggerFileInput("image/jpeg,image/png,image/webp");
+      setCameraCaptureOpen(true);
     } else {
       setCameraModalOpen(true);
     }
   };
 
   const handleCameraModalConfirm = () => {
-    triggerFileInput("image/jpeg,image/png,image/webp");
+    setCameraCaptureOpen(true);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -192,6 +236,22 @@ export const FileUploadZone = React.memo(function FileUploadZone({
         onOpenChange={setCameraModalOpen}
         onConfirm={handleCameraModalConfirm}
       />
+
+      {/* Live Camera Capture Modal */}
+      <CameraCaptureModal
+        open={cameraCaptureOpen}
+        onOpenChange={setCameraCaptureOpen}
+        onCapture={validateAndSetFile}
+        onFallbackToUpload={() => triggerFileInput("image/jpeg,image/png,image/webp")}
+      />
+
+      {/* Image Validation Loading State */}
+      {isValidatingImage && (
+        <div className="flex items-center gap-2 rounded-md bg-brand/5 border border-brand/20 p-3 text-xs text-brand animate-in fade-in duration-150">
+          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+          <span>Checking image quality and readability...</span>
+        </div>
+      )}
 
       {/* Error Alert */}
       {errorMessage && (

@@ -24,10 +24,10 @@ import {
 } from "lucide-react";
 
 const GRADE_LABELS: Record<string, string> = {
-  primary_1_3: "Primary 1 – 3",
-  primary_4_6: "Primary 3 – 6",
-  secondary_1_3: "Junior Secondary 1 – 3",
-  secondary_4_6: "Senior Secondary 1 – 3",
+  primary_1_3: "Primary 1–3",
+  primary_4_6: "Primary 4–6",
+  secondary_1_3: "Junior Secondary 1–3 (JSS 1–3)",
+  secondary_4_6: "Senior Secondary 1–3 (SSS 1–3)",
 };
 
 interface PlanCardProps {

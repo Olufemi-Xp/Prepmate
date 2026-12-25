@@ -66,10 +66,10 @@ export function HistoryFilters({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All grades</SelectItem>
-              <SelectItem value="primary_1_3">Primary 1 – 3</SelectItem>
-              <SelectItem value="primary_4_6">Primary 3 – 6</SelectItem>
-              <SelectItem value="secondary_1_3">Junior Secondary 1 – 3</SelectItem>
-              <SelectItem value="secondary_4_6">Senior Secondary 1 – 3</SelectItem>
+              <SelectItem value="primary_1_3">Primary 1–3</SelectItem>
+              <SelectItem value="primary_4_6">Primary 4–6</SelectItem>
+              <SelectItem value="secondary_1_3">Junior Secondary 1–3 (JSS 1–3)</SelectItem>
+              <SelectItem value="secondary_4_6">Senior Secondary 1–3 (SSS 1–3)</SelectItem>
             </SelectContent>
           </Select>
         </div>

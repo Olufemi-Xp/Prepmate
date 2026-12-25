@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import { useGeneratePlan } from "@/hooks/useGeneratePlan";
-import type { LessonPlanRow } from "@/types";
-import { AlertCircle, Plus } from "lucide-react";
+import type { LessonPlanRow, InputType } from "@/types";
+import { AlertCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GeneratorForm, GeneratorFormPayload } from "@/components/generator/GeneratorForm";
 import { GenerationLoadingState } from "@/components/generator/GenerationLoadingState";
@@ -14,9 +14,13 @@ export default function DashboardPage() {
 
   const [generatedPlan, setGeneratedPlan] = useState<LessonPlanRow | null>(null);
   const [generationError, setGenerationError] = useState<string | null>(null);
+  const [activeInputType, setActiveInputType] = useState<InputType>("text");
+  const [activeHasNotes, setActiveHasNotes] = useState<boolean>(false);
 
   const handleGenerate = async (payload: GeneratorFormPayload) => {
     setGenerationError(null);
+    setActiveInputType(payload.inputType);
+    setActiveHasNotes(Boolean(payload.customContext?.trim()));
     try {
       const plan = await generatePlan({
         gradeLevel: payload.gradeLevel,
@@ -56,10 +60,11 @@ export default function DashboardPage() {
             variant="outline"
             size="sm"
             onClick={handleCreateNew}
-            className="gap-1.5 self-start sm:self-auto"
+            className="gap-2 self-start sm:self-auto font-semibold"
+            title="Return to Lesson Generator to scan, upload, or enter new material"
           >
-            <Plus className="h-4 w-4" />
-            <span>New plan</span>
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Lesson Generator</span>
           </Button>
         )}
       </div>
@@ -77,7 +82,10 @@ export default function DashboardPage() {
 
       {/* Dynamic View States: Loading vs Interactive Modular Editor vs Input Form */}
       {isGenerating ? (
-        <GenerationLoadingState />
+        <GenerationLoadingState
+          inputType={activeInputType}
+          hasNotes={activeHasNotes}
+        />
       ) : generatedPlan ? (
         <ModuleTabs
           plan={generatedPlan}

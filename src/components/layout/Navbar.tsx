@@ -71,11 +71,6 @@ export function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           <ThemeToggle />
           <Link href="/login">
-            <Button variant="ghost" size="sm">
-              Sign in
-            </Button>
-          </Link>
-          <Link href="/signup">
             <Button variant="primary" size="sm" className="shadow-sm font-medium">
               Get started
               <ArrowRight className="h-4 w-4 ml-1" />
@@ -137,13 +132,8 @@ export function Navbar() {
 
           <div className="pt-3 border-t border-border flex flex-col gap-2">
             <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-              <Button variant="outline" size="md" className="w-full justify-center">
-                Sign in
-              </Button>
-            </Link>
-            <Link href="/signup" onClick={() => setMobileMenuOpen(false)}>
               <Button variant="primary" size="md" className="w-full justify-center">
-                Get started free
+                Get started
                 <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </Link>
