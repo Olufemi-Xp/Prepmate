@@ -1,8 +1,14 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+function cleanEnvValue(val?: string): string {
+  return (val || '').trim().replace(/^["']+|["']+$/g, '').trim();
+}
+
+const rawSupabaseUrl = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_URL);
+const supabaseAnonKey = cleanEnvValue(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+const isValidHttpUrl = /^https?:\/\/.+/i.test(rawSupabaseUrl);
+const supabaseUrl = isValidHttpUrl ? rawSupabaseUrl : '';
 
 const isMissingOrPlaceholder =
   !supabaseUrl ||
