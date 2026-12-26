@@ -25,6 +25,7 @@ export default function DashboardPage() {
       const plan = await generatePlan({
         gradeLevel: payload.gradeLevel,
         inputType: payload.inputType,
+        subject: payload.subject,
         customContext: payload.customContext,
         file: payload.file,
       });

@@ -106,6 +106,17 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
     { month: "short", day: "numeric", year: "numeric" }
   );
 
+  const meta = (currentPlan.input_metadata || {}) as Record<string, unknown>;
+  const capturedImageUrl =
+    typeof meta.captured_image_url === "string" ? meta.captured_image_url : null;
+  const subjectLabel =
+    typeof meta.subject === "string" && meta.subject.trim() ? meta.subject.trim() : null;
+  const sourceFilename =
+    typeof meta.filename === "string" && meta.filename.trim() ? meta.filename.trim() : null;
+  const capturedImageCaption = subjectLabel
+    ? `${subjectLabel}${sourceFilename ? ` — ${sourceFilename}` : " (Captured Visual)"}`
+    : sourceFilename || "Captured Source Visual";
+
   return (
     <div className="space-y-6">
       {/* Live Presentation Mode Fullscreen Modal */}
@@ -136,6 +147,11 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             <Badge variant="brand" className="text-[10px]">
               {GRADE_LABELS[currentPlan.grade_level] || currentPlan.grade_level.replace(/_/g, " ")}
             </Badge>
+            {subjectLabel && (
+              <Badge variant="neutral" className="text-[10px]">
+                {subjectLabel}
+              </Badge>
+            )}
             <span className="flex items-center gap-1 text-xs text-content-muted">
               <Calendar className="h-3 w-3" />
               {formattedDate}
@@ -234,6 +250,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               icon={BookOpen}
               badgeVariant="brand"
               content={currentPlan.lesson_note}
+              capturedImageUrl={capturedImageUrl}
+              capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("lesson_note", txt)}
             />
             <ModuleCard
@@ -242,6 +260,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               icon={FileText}
               badgeVariant="neutral"
               content={currentPlan.summary}
+              capturedImageUrl={capturedImageUrl}
+              capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("summary", txt)}
             />
             <ModuleCard
@@ -250,6 +270,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               icon={Activity}
               badgeVariant="success"
               content={currentPlan.class_exercise}
+              capturedImageUrl={capturedImageUrl}
+              capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("class_exercise", txt)}
             />
             <ModuleCard
@@ -258,6 +280,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               icon={Home}
               badgeVariant="warning"
               content={currentPlan.assignment}
+              capturedImageUrl={capturedImageUrl}
+              capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("assignment", txt)}
             />
           </div>
@@ -276,6 +300,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             icon={BookOpen}
             badgeVariant="brand"
             content={currentPlan.lesson_note}
+            capturedImageUrl={capturedImageUrl}
+            capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("lesson_note", txt)}
           />
         </TabsContent>
@@ -293,6 +319,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             icon={FileText}
             badgeVariant="neutral"
             content={currentPlan.summary}
+            capturedImageUrl={capturedImageUrl}
+            capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("summary", txt)}
           />
         </TabsContent>
@@ -310,6 +338,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             icon={Activity}
             badgeVariant="success"
             content={currentPlan.class_exercise}
+            capturedImageUrl={capturedImageUrl}
+            capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("class_exercise", txt)}
           />
         </TabsContent>
@@ -327,6 +357,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             icon={Home}
             badgeVariant="warning"
             content={currentPlan.assignment}
+            capturedImageUrl={capturedImageUrl}
+            capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("assignment", txt)}
           />
         </TabsContent>

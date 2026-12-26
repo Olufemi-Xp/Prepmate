@@ -6,6 +6,7 @@ import type { LessonPlanRow } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VisualIllustration } from "./VisualIllustration";
+import { CapturedVisualCard } from "./CapturedVisualCard";
 import {
   X,
   ChevronLeft,
@@ -526,6 +527,16 @@ export function LivePresentationModal({
 
           {/* Large High-Contrast Content */}
           <div className="prose-readable py-2">
+            {typeof (plan.input_metadata as Record<string, unknown> | undefined)?.captured_image_url === "string" && (
+              <CapturedVisualCard
+                src={(plan.input_metadata as Record<string, unknown>).captured_image_url as string}
+                caption={
+                  typeof (plan.input_metadata as Record<string, unknown>).subject === "string"
+                    ? `${(plan.input_metadata as Record<string, unknown>).subject as string} — Captured Visual`
+                    : "Captured Source Visual"
+                }
+              />
+            )}
             {renderPresentationText(activeStep.content)}
           </div>
         </div>

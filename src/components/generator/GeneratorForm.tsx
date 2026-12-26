@@ -5,12 +5,14 @@ import type { GradeLevel, InputType } from "@/types";
 import { FileUploadZone } from "./FileUploadZone";
 import { GradeSelector } from "./GradeSelector";
 import { PromptInput } from "./PromptInput";
+import { SubjectInput } from "./SubjectInput";
 import { Button } from "@/components/ui/button";
 import { AlertCircle } from "lucide-react";
 
 export interface GeneratorFormPayload {
   file: File | null;
   gradeLevel: GradeLevel;
+  subject: string;
   customContext: string;
   inputType: InputType;
 }
@@ -23,6 +25,14 @@ interface GeneratorFormProps {
 export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [gradeLevel, setGradeLevel] = useState<GradeLevel>("primary_4_6");
+  const [subject, setSubject] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return localStorage.getItem("prepmate-last-subject") || "";
+    } catch {
+      return "";
+    }
+  });
   const [customContext, setCustomContext] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -38,6 +48,19 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
 
   const handleGradeChange = useCallback((val: GradeLevel) => {
     setGradeLevel(val);
+  }, []);
+
+  const handleSubjectChange = useCallback((val: string) => {
+    setSubject(val);
+    try {
+      if (val.trim()) {
+        localStorage.setItem("prepmate-last-subject", val.trim());
+      } else {
+        localStorage.removeItem("prepmate-last-subject");
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -70,6 +93,7 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
       const payload: GeneratorFormPayload = {
         file: selectedFile,
         gradeLevel,
+        subject: subject.trim(),
         customContext: trimmedContext,
         inputType,
       };
@@ -110,16 +134,21 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
         </div>
       </div>
 
-      {/* Step 2: Target Grade Level */}
-      <div className="space-y-4 pt-2">
+      {/* Step 2: Subject & Target Grade Level */}
+      <div className="space-y-5 pt-2">
         <div className="border-b border-border pb-2">
           <h3 className="text-sm font-semibold text-content-primary">
-            2. Grade level
+            2. Subject &amp; grade level
           </h3>
           <p className="text-xs text-content-secondary mt-0.5">
-            Select a tier to tune vocabulary, depth, and exercise difficulty.
+            Specify the subject and grade tier to align terminology, symbols, and exercise difficulty.
           </p>
         </div>
+
+        <SubjectInput
+          value={subject}
+          onChange={handleSubjectChange}
+        />
 
         <GradeSelector
           value={gradeLevel}

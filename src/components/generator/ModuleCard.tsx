@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
 import { VisualIllustration } from "./VisualIllustration";
+import { CapturedVisualCard } from "./CapturedVisualCard";
 import { cn } from "@/lib/utils";
 
 interface ModuleCardProps {
@@ -15,6 +16,8 @@ interface ModuleCardProps {
   content: string;
   icon: LucideIcon;
   badgeVariant?: "brand" | "neutral" | "success" | "warning" | "info";
+  capturedImageUrl?: string | null;
+  capturedImageCaption?: string;
   onSaveContent: (newContent: string) => Promise<void>;
   className?: string;
 }
@@ -25,6 +28,8 @@ export function ModuleCard({
   content,
   icon: Icon,
   badgeVariant = "brand",
+  capturedImageUrl,
+  capturedImageCaption,
   onSaveContent,
   className,
 }: ModuleCardProps) {
@@ -295,6 +300,13 @@ export function ModuleCard({
           </div>
         ) : (
           <div className="prose-readable text-content-secondary max-h-[520px] overflow-y-auto pr-1">
+            {capturedImageUrl && (
+              <CapturedVisualCard
+                src={capturedImageUrl}
+                caption={capturedImageCaption || "Captured Source Visual"}
+                compact
+              />
+            )}
             {renderFormattedContent(editedText)}
           </div>
         )}

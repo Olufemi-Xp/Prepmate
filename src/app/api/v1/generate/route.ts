@@ -101,6 +101,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const gradeLevel = (formData.get("grade_level") as string) || "primary_4_6";
     const inputType = (formData.get("input_type") as string) || "text";
+    const subject = ((formData.get("subject") as string) || "").trim().slice(0, 80);
     const customContext = ((formData.get("custom_context") as string) || "").trim();
     const file = formData.get("file") as File | null;
 
@@ -194,13 +195,21 @@ CRITICAL: Every value MUST be a single JSON string containing Markdown (use \\n 
 Return ONLY raw, parseable JSON. Do NOT include markdown code fences around the JSON output.`;
 
     const hasImage = Boolean(fileBytes && fileMimeType && fileMimeType.startsWith("image/"));
+    if (subject) {
+      inputMetadata.subject = subject;
+    }
+    if (hasImage && fileBytes && fileMimeType) {
+      inputMetadata.captured_image_url = `data:${fileMimeType};base64,${fileBytes.toString("base64")}`;
+    }
+
+    const subjectLine = subject ? `Subject Area: ${subject}\n` : "";
     let userContent: unknown;
 
     if (hasImage && fileBytes && fileMimeType) {
       const base64Image = fileBytes.toString("base64");
       const textPrompt = customContext
-        ? `Target Grade Tier: ${gradeLevel}\nAttached Camera/Page Image: ${fileName || "captured_page.jpg"}\nTeacher's Text Bar Instructions & Notes: ${customContext}\n\nINSTRUCTIONS:\n1. Perform full OCR on all printed/handwritten text in the attached image AND analyze all diagrams, charts, or illustrations.\n2. Synthesize the extracted page content WITH the teacher's text bar instructions/notes above as complementary context.\n3. Use the teacher's notes to guide focus, tone, activities, and specific requirements.`
-        : `Target Grade Tier: ${gradeLevel}\nAttached Camera/Page Image: ${fileName || "captured_page.jpg"}\n\nINSTRUCTIONS:\n1. Perform full OCR on all printed/handwritten text in the attached image AND analyze all diagrams, charts, or illustrations.\n2. Build the complete 4-module lesson plan directly from the content and visuals extracted from this page.`;
+        ? `${subjectLine}Target Grade Tier: ${gradeLevel}\nAttached Camera/Page Image: ${fileName || "captured_page.jpg"}\nTeacher's Text Bar Instructions & Notes: ${customContext}\n\nINSTRUCTIONS:\n1. Perform full OCR on all printed/handwritten text in the attached image AND analyze all diagrams, symbols, charts, or illustrations.\n2. Synthesize the extracted page content WITH the teacher's text bar instructions/notes and Subject Area above as complementary context.\n3. The captured image will be embedded alongside every lesson module (Lesson Note, Summary, Class Exercise, Assignment). Explicitly reference the captured image's diagrams, symbols, labels, and figures in your explanations and student tasks.`
+        : `${subjectLine}Target Grade Tier: ${gradeLevel}\nAttached Camera/Page Image: ${fileName || "captured_page.jpg"}\n\nINSTRUCTIONS:\n1. Perform full OCR on all printed/handwritten text in the attached image AND analyze all diagrams, symbols, charts, or illustrations.\n2. The captured image will be embedded alongside every lesson module (Lesson Note, Summary, Class Exercise, Assignment). Build the 4-module lesson plan directly from this page and explicitly reference its visuals, diagrams, and symbols.`;
 
       userContent = [
         { type: "text", text: textPrompt },
@@ -213,7 +222,7 @@ Return ONLY raw, parseable JSON. Do NOT include markdown code fences around the 
         },
       ];
     } else {
-      userContent = `Target Grade Tier: ${gradeLevel}\nTeacher Instructions & Topic Context: ${
+      userContent = `${subjectLine}Target Grade Tier: ${gradeLevel}\nTeacher Instructions & Topic Context: ${
         customContext ||
         `Extract topic and key concepts from attached curriculum material (${fileName || "document"}).`
       }`;

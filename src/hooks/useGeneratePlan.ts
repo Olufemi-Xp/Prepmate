@@ -8,6 +8,7 @@ import type { LessonPlanRow, GradeLevel, InputType } from "@/types";
 export interface GeneratePlanVariables {
   gradeLevel: GradeLevel;
   inputType: InputType;
+  subject?: string;
   customContext?: string;
   file?: File | null;
 }
@@ -17,7 +18,7 @@ export function useGeneratePlan() {
   const { user, session } = useAuth();
 
   return useMutation<LessonPlanRow, Error, GeneratePlanVariables>({
-    mutationFn: async ({ gradeLevel, inputType, customContext, file }) => {
+    mutationFn: async ({ gradeLevel, inputType, subject, customContext, file }) => {
       const configuredBackendUrl = (
         process.env.NEXT_PUBLIC_BACKEND_API_URL || ""
       ).trim();
@@ -38,6 +39,9 @@ export function useGeneratePlan() {
         const fd = new FormData();
         fd.append("grade_level", gradeLevel);
         fd.append("input_type", inputType);
+        if (subject) {
+          fd.append("subject", subject);
+        }
         if (customContext) {
           fd.append("custom_context", customContext);
         }
