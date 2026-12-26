@@ -56,6 +56,7 @@ export function LivePresentationModal({
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [slideDirection, setSlideDirection] = useState<"forward" | "reverse">("forward");
   const canvasRef = useRef<HTMLElement | null>(null);
+  const prevTimerModuleRef = useRef<number | null>(null);
 
   // Dockable minimized timer states inside Presentation Mode
   const [timerDocked, setTimerDocked] = useState<boolean>(true);
@@ -218,14 +219,23 @@ export function LivePresentationModal({
     }
   }, [currentStep]);
 
-  // Automatically sync presentation slide when timer advances modules
+  // Automatically sync presentation slide ONLY when timer advances to a new module
   useEffect(() => {
-    if (!open || !timer) return;
-    if (timer.status === "running" && timer.activeModuleIndex !== currentStep) {
-      setSlideDirection(timer.activeModuleIndex > currentStep ? "forward" : "reverse");
+    if (!open || !timer) {
+      prevTimerModuleRef.current = null;
+      return;
+    }
+    const prevIdx = prevTimerModuleRef.current;
+    prevTimerModuleRef.current = timer.activeModuleIndex;
+    if (
+      timer.status === "running" &&
+      prevIdx !== null &&
+      prevIdx !== timer.activeModuleIndex
+    ) {
+      setSlideDirection(timer.activeModuleIndex > prevIdx ? "forward" : "reverse");
       setCurrentStep(timer.activeModuleIndex);
     }
-  }, [open, timer?.activeModuleIndex, timer?.status, currentStep]);
+  }, [open, timer]);
 
   // Keyboard navigation shortcuts
   useEffect(() => {
@@ -342,13 +352,13 @@ export function LivePresentationModal({
   const modalContent = (
     <div
       data-prepmate-modal="true"
-      className="fixed inset-0 z-[100] h-screen w-screen bg-canvas text-content-primary flex flex-col overflow-hidden select-text animate-in fade-in duration-150 pointer-events-auto"
+      className="fixed inset-0 z-[100] h-[100dvh] w-full bg-canvas text-content-primary flex flex-col overflow-hidden select-text animate-in fade-in duration-150 pointer-events-auto"
     >
       {/* Top Presentation Bar */}
-      <header className="flex h-18 items-center justify-between border-b border-border bg-surface px-6 sm:px-12 shrink-0 z-20">
+      <header className="flex h-16 sm:h-18 items-center justify-between gap-2 border-b border-border bg-surface px-3 sm:px-12 shrink-0 z-20">
         {/* Left: Clean, high-contrast Presentation Mode rectangular box */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-border bg-canvas/80 text-content-primary shadow-xs select-none">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2 h-9 sm:h-10 px-2.5 sm:px-4 rounded-lg border border-border bg-canvas/80 text-content-primary shadow-xs select-none shrink-0">
             <Tv className="h-4 w-4 text-brand shrink-0" />
             <span className="font-heading font-semibold text-xs sm:text-sm tracking-normal text-content-primary whitespace-nowrap">
               Presentation mode
@@ -448,7 +458,8 @@ export function LivePresentationModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-md border border-border bg-surface text-content-secondary hover:text-content-primary hover:bg-surface-hover transition-colors cursor-pointer"
+            className="flex h-11 w-11 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-md border border-border bg-surface text-content-secondary hover:text-content-primary hover:bg-surface-hover active:scale-95 transition-all cursor-pointer touch-manipulation"
+            aria-label="Exit Presentation Mode"
             title="Exit Fullscreen (Esc)"
           >
             <X className="h-5 w-5" />
@@ -456,11 +467,35 @@ export function LivePresentationModal({
         </div>
       </header>
 
+      {/* Mobile Module Quick-Jump Bar */}
+      <nav
+        aria-label="Presentation modules mobile"
+        className="flex md:hidden items-center gap-1.5 overflow-x-auto border-b border-border bg-surface/90 px-3 py-2 shrink-0 z-20"
+      >
+        {steps.map((step, idx) => {
+          const isActive = currentStep === idx;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => goToStep(idx)}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer touch-manipulation select-none ${
+                isActive
+                  ? "bg-brand text-content-inverted shadow-xs"
+                  : "bg-canvas text-content-secondary border border-border active:bg-surface-hover"
+              }`}
+            >
+              {idx + 1}. {step.shortTitle}
+            </button>
+          );
+        })}
+      </nav>
+
       {/* Main Slide Reading Canvas with min-h-0 and native smooth vertical scroll */}
       <main
         ref={canvasRef}
         tabIndex={0}
-        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-6 sm:px-16 lg:px-24 py-8 sm:py-12 focus:outline-none"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-16 lg:px-24 py-6 sm:py-12 focus:outline-none"
       >
         <div
           key={currentStep}
@@ -497,29 +532,32 @@ export function LivePresentationModal({
       </main>
 
       {/* Clean Footer Navigation — Previous Module (Bottom-Left) & Next Module (Bottom-Right) ONLY */}
-      <footer className="flex h-20 items-center justify-between border-t border-border bg-surface px-6 sm:px-12 shrink-0 select-none z-20">
+      <footer className="flex items-center justify-between gap-2.5 border-t border-border bg-surface px-3 sm:px-12 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 select-none z-30 pointer-events-auto">
         {/* Bottom-Left: Previous Module */}
         <Button
+          type="button"
           variant="secondary"
           size="lg"
           onClick={handlePrev}
           disabled={currentStep === 0}
-          className="gap-2 h-11 px-5 font-semibold shadow-xs cursor-pointer disabled:cursor-not-allowed"
+          className="flex-1 sm:flex-initial justify-center gap-1.5 sm:gap-2 min-h-[44px] h-11 px-3 sm:px-5 text-xs sm:text-sm font-semibold shadow-xs cursor-pointer disabled:cursor-not-allowed touch-manipulation active:scale-[0.98]"
         >
-          <ChevronLeft className="h-4 w-4" />
-          <span>Previous Module</span>
+          <ChevronLeft className="h-4 w-4 shrink-0" />
+          <span className="sm:hidden">Previous</span>
+          <span className="hidden sm:inline">Previous Module</span>
         </Button>
 
         {/* Bottom-Right: Next Module */}
         <Button
+          type="button"
           variant={currentStep === steps.length - 1 ? "secondary" : "primary"}
           size="lg"
           onClick={handleNext}
           disabled={currentStep === steps.length - 1}
-          className="gap-2 h-11 px-5 font-semibold shadow-xs cursor-pointer disabled:cursor-not-allowed"
+          className="flex-1 sm:flex-initial justify-center gap-1.5 sm:gap-2 min-h-[44px] h-11 px-3 sm:px-5 text-xs sm:text-sm font-semibold shadow-xs cursor-pointer disabled:cursor-not-allowed touch-manipulation active:scale-[0.98]"
         >
-          <span>Next Module</span>
-          <ChevronRight className="h-4 w-4" />
+          <span className="whitespace-nowrap">Next Module</span>
+          <ChevronRight className="h-4 w-4 shrink-0" />
         </Button>
       </footer>
 
