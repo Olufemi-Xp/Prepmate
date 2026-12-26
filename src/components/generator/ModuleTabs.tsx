@@ -109,6 +109,9 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
   const meta = (currentPlan.input_metadata || {}) as Record<string, unknown>;
   const capturedImageUrl =
     typeof meta.captured_image_url === "string" ? meta.captured_image_url : null;
+  const originalImageUrl =
+    typeof meta.original_image_url === "string" ? meta.original_image_url : null;
+  const imageCleanupApplied = meta.image_cleanup_applied !== false;
   const subjectLabel =
     typeof meta.subject === "string" && meta.subject.trim() ? meta.subject.trim() : null;
   const sourceFilename =
@@ -251,6 +254,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               badgeVariant="brand"
               content={currentPlan.lesson_note}
               capturedImageUrl={capturedImageUrl}
+              originalImageUrl={originalImageUrl}
+              imageCleanupApplied={imageCleanupApplied}
               capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("lesson_note", txt)}
             />
@@ -261,6 +266,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               badgeVariant="neutral"
               content={currentPlan.summary}
               capturedImageUrl={capturedImageUrl}
+              originalImageUrl={originalImageUrl}
+              imageCleanupApplied={imageCleanupApplied}
               capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("summary", txt)}
             />
@@ -271,6 +278,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               badgeVariant="success"
               content={currentPlan.class_exercise}
               capturedImageUrl={capturedImageUrl}
+              originalImageUrl={originalImageUrl}
+              imageCleanupApplied={imageCleanupApplied}
               capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("class_exercise", txt)}
             />
@@ -281,6 +290,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
               badgeVariant="warning"
               content={currentPlan.assignment}
               capturedImageUrl={capturedImageUrl}
+              originalImageUrl={originalImageUrl}
+              imageCleanupApplied={imageCleanupApplied}
               capturedImageCaption={capturedImageCaption}
               onSaveContent={(txt) => handleUpdateModule("assignment", txt)}
             />
@@ -301,6 +312,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             badgeVariant="brand"
             content={currentPlan.lesson_note}
             capturedImageUrl={capturedImageUrl}
+            originalImageUrl={originalImageUrl}
+            imageCleanupApplied={imageCleanupApplied}
             capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("lesson_note", txt)}
           />
@@ -320,6 +333,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             badgeVariant="neutral"
             content={currentPlan.summary}
             capturedImageUrl={capturedImageUrl}
+            originalImageUrl={originalImageUrl}
+            imageCleanupApplied={imageCleanupApplied}
             capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("summary", txt)}
           />
@@ -339,6 +354,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             badgeVariant="success"
             content={currentPlan.class_exercise}
             capturedImageUrl={capturedImageUrl}
+            originalImageUrl={originalImageUrl}
+            imageCleanupApplied={imageCleanupApplied}
             capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("class_exercise", txt)}
           />
@@ -358,6 +375,8 @@ export function ModuleTabs({ plan, onPlanChange }: ModuleTabsProps) {
             badgeVariant="warning"
             content={currentPlan.assignment}
             capturedImageUrl={capturedImageUrl}
+            originalImageUrl={originalImageUrl}
+            imageCleanupApplied={imageCleanupApplied}
             capturedImageCaption={capturedImageCaption}
             onSaveContent={(txt) => handleUpdateModule("assignment", txt)}
           />

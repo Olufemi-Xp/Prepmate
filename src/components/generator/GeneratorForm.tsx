@@ -110,11 +110,28 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      {/* Step 1: Source Material Input */}
+      {/* Step 1: Subject (Always visible before capture or typing) */}
       <div className="space-y-4">
         <div className="border-b border-border pb-2">
           <h3 className="text-sm font-semibold text-content-primary">
-            1. Source material
+            1. Subject
+          </h3>
+          <p className="text-xs text-content-secondary mt-0.5">
+            Select or enter your subject before scanning a page or typing notes.
+          </p>
+        </div>
+
+        <SubjectInput
+          value={subject}
+          onChange={handleSubjectChange}
+        />
+      </div>
+
+      {/* Step 2: Source Material Input */}
+      <div className="space-y-4 pt-2">
+        <div className="border-b border-border pb-2">
+          <h3 className="text-sm font-semibold text-content-primary">
+            2. Source material
           </h3>
           <p className="text-xs text-content-secondary mt-0.5">
             Upload a textbook photo, syllabus PDF, or enter topic notes.
@@ -134,21 +151,16 @@ export function GeneratorForm({ onSubmit, isLoading = false }: GeneratorFormProp
         </div>
       </div>
 
-      {/* Step 2: Subject & Target Grade Level */}
-      <div className="space-y-5 pt-2">
+      {/* Step 3: Target Grade Level */}
+      <div className="space-y-4 pt-2">
         <div className="border-b border-border pb-2">
           <h3 className="text-sm font-semibold text-content-primary">
-            2. Subject &amp; grade level
+            3. Grade level
           </h3>
           <p className="text-xs text-content-secondary mt-0.5">
-            Specify the subject and grade tier to align terminology, symbols, and exercise difficulty.
+            Select a tier to tune vocabulary, depth, and exercise difficulty.
           </p>
         </div>
-
-        <SubjectInput
-          value={subject}
-          onChange={handleSubjectChange}
-        />
 
         <GradeSelector
           value={gradeLevel}

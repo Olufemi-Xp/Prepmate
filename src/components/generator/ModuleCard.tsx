@@ -17,6 +17,8 @@ interface ModuleCardProps {
   icon: LucideIcon;
   badgeVariant?: "brand" | "neutral" | "success" | "warning" | "info";
   capturedImageUrl?: string | null;
+  originalImageUrl?: string | null;
+  imageCleanupApplied?: boolean;
   capturedImageCaption?: string;
   onSaveContent: (newContent: string) => Promise<void>;
   className?: string;
@@ -29,6 +31,8 @@ export function ModuleCard({
   icon: Icon,
   badgeVariant = "brand",
   capturedImageUrl,
+  originalImageUrl,
+  imageCleanupApplied = true,
   capturedImageCaption,
   onSaveContent,
   className,
@@ -303,6 +307,8 @@ export function ModuleCard({
             {capturedImageUrl && (
               <CapturedVisualCard
                 src={capturedImageUrl}
+                originalSrc={originalImageUrl}
+                cleanupApplied={imageCleanupApplied}
                 caption={capturedImageCaption || "Captured Source Visual"}
                 compact
               />

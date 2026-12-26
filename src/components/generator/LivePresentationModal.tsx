@@ -530,6 +530,12 @@ export function LivePresentationModal({
             {typeof (plan.input_metadata as Record<string, unknown> | undefined)?.captured_image_url === "string" && (
               <CapturedVisualCard
                 src={(plan.input_metadata as Record<string, unknown>).captured_image_url as string}
+                originalSrc={
+                  typeof (plan.input_metadata as Record<string, unknown>).original_image_url === "string"
+                    ? ((plan.input_metadata as Record<string, unknown>).original_image_url as string)
+                    : null
+                }
+                cleanupApplied={(plan.input_metadata as Record<string, unknown>).image_cleanup_applied !== false}
                 caption={
                   typeof (plan.input_metadata as Record<string, unknown>).subject === "string"
                     ? `${(plan.input_metadata as Record<string, unknown>).subject as string} — Captured Visual`
